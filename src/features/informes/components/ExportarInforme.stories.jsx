@@ -1,3 +1,4 @@
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import ExportarInforme from './ExportarInforme';
 import { crearInformesApiMock } from '../mocks/informesMock';
 
@@ -19,7 +20,16 @@ export const Normal = {
 
 /** Criterio 4: la primera exportación falla por un problema técnico; «Reintentar» la completa. */
 export const FallaYReintento = {
-  args: { api: crearInformesApiMock({ fallosExportacion: 1 }) },
+  args: { api: crearInformesApiMock({ ms: 20, fallosExportacion: 1 }), descargar: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Excel' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('No se pudo exportar a Excel');
+    await userEvent.click(canvas.getByRole('button', { name: 'Reintentar Excel' }));
+    await waitFor(() => expect(args.descargar).toHaveBeenCalledTimes(1));
+    await expect(args.descargar.mock.calls[0][1]).toMatch(/\.xlsx$/);
+    await expect(await canvas.findByText(/Se descargó/)).toBeInTheDocument();
+  },
 };
 
 /** Criterio 4: sin conexión con el servidor (también se puede reintentar). */
@@ -29,7 +39,28 @@ export const SinConexion = {
 
 /** Criterio 2: los filtros no arrojan resultados (409 INFORME_SIN_DATOS, no se reintenta). */
 export const SinDatos = {
-  args: { api: crearInformesApiMock(), parametros: { tipo: 'GASTOS', eventoId: 8 } },
+  args: { api: crearInformesApiMock({ ms: 20 }), parametros: { tipo: 'GASTOS', eventoId: 8 }, descargar: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'PDF' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('No hay datos para exportar');
+    await expect(canvas.queryByRole('button', { name: /Reintentar/ })).toBeNull();
+    await expect(args.descargar).not.toHaveBeenCalled();
+  },
+};
+
+/** Desactivado con su motivo (por ejemplo, filtros cambiados después de generar). */
+export const Deshabilitado = {
+  args: {
+    api: crearInformesApiMock({ ms: 20 }),
+    deshabilitado: true,
+    motivoDeshabilitado: 'Los filtros cambiaron: genere de nuevo el informe para exportarlo.',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'PDF' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: 'Excel' })).toBeDisabled();
+  },
 };
 
 /** Versión compacta del encabezado del dashboard de indicadores. */

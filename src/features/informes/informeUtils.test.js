@@ -14,6 +14,7 @@ import {
   formatearNumero,
   formatearValor,
   interpretarErrorInforme,
+  leerTexto,
   mismosParametros,
   nombreArchivoDeCabecera,
   nombreRespaldo,
@@ -231,5 +232,27 @@ describe('API simulada (forma del backend)', () => {
     });
     const { nombre } = await api.exportarInforme({ tipo: 'GASTOS', eventoId: 7 }, 'pdf');
     expect(nombre).toMatch(/\.pdf$/);
+  });
+});
+
+describe('leerTexto (cuerpo de error recibido como Blob)', () => {
+  it('usa Blob.text() cuando existe', async () => {
+    const blob = new Blob([JSON.stringify({ codigo: 'EXPORTACION_INFORME_FALLIDA' })], { type: 'application/json' });
+    expect(JSON.parse(await leerTexto(blob))).toEqual({ codigo: 'EXPORTACION_INFORME_FALLIDA' });
+  });
+
+  it('sin Blob.text() usa FileReader', async () => {
+    const original = globalThis.FileReader;
+    globalThis.FileReader = class {
+      readAsText(blob) {
+        this.result = blob.contenido;
+        this.onload();
+      }
+    };
+    try {
+      expect(await leerTexto({ contenido: '{"codigo":"INFORME_SIN_DATOS"}' })).toBe('{"codigo":"INFORME_SIN_DATOS"}');
+    } finally {
+      globalThis.FileReader = original;
+    }
   });
 });

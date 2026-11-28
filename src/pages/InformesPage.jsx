@@ -6,8 +6,7 @@ import Button from '../components/ui/Button';
 import FormularioInforme from '../features/informes/components/FormularioInforme';
 import TablaInforme from '../features/informes/components/TablaInforme';
 import ExportarInforme from '../features/informes/components/ExportarInforme';
-import { informeService } from '../api/informeService';
-import { listarEventos } from '../api/eventoService';
+import { informeService, listarEventosInforme } from '../api/informeService';
 import { listarSemestres } from '../api/periodoAcademicoService';
 import { listarTiposEvento } from '../api/tipoEventoService';
 import {
@@ -28,7 +27,9 @@ import {
  * - Criterio 1: el usuario elige el tipo de información, los filtros (evento, semestre, tipo de evento, rango de
  *   fechas, tipo de actividad) y las columnas; el backend construye el informe y aquí se ve la vista previa.
  * - Criterio 2: si los filtros no arrojan resultados se muestra el aviso del backend y no se ofrece exportar.
- * - Criterio 3: «PDF» y «Excel» descargan el archivo con los mismos parámetros del informe mostrado.
+ * - Criterio 3: «PDF» y «Excel» descargan el archivo con los mismos parámetros del informe mostrado. Si se cambian
+ *   los filtros después de generar, la exportación se desactiva hasta generar de nuevo (así no se exporta por error
+ *   un informe distinto al que se ve en los filtros).
  * - Criterio 4: si la exportación falla se muestra el error con «Reintentar».
  * Ruta: /informes (acepta `?tipo=INDICADORES&eventoId=7` para llegar con el tipo y el evento elegidos).
  * @module pages/InformesPage
@@ -55,7 +56,10 @@ function desplazarHasta(elemento) {
 }
 
 /** Listas del formulario; Storybook inyecta una versión simulada. */
-const CATALOGOS = { listarEventos, listarSemestres, listarTiposEvento };
+const CATALOGOS = { listarEventos: listarEventosInforme, listarSemestres, listarTiposEvento };
+
+/** Nombre de cada lista para el aviso cuando no se pudo cargar. */
+const NOMBRES_LISTAS = { eventos: 'eventos', semestres: 'semestres', tiposEvento: 'tipos de evento' };
 
 /**
  * @param {Object} props
@@ -70,7 +74,8 @@ export default function InformesPage({ api = informeService, catalogos = CATALOG
   const inicial = parametrosIniciales || { tipo: searchParams.get('tipo'), eventoId: searchParams.get('eventoId') };
   const [tipos, setTipos] = useState({ lista: [], cargando: true, error: null });
   const [versionTipos, setVersionTipos] = useState(0);
-  const [listas, setListas] = useState({ eventos: [], semestres: [], tiposEvento: [] });
+  const [listas, setListas] = useState({ eventos: [], semestres: [], tiposEvento: [], fallidas: [] });
+  const [versionListas, setVersionListas] = useState(0);
   const [filtros, setFiltros] = useState(() => ({
     ...FILTROS_INICIALES,
     tipo: inicial.tipo || '',
@@ -103,18 +108,21 @@ export default function InformesPage({ api = informeService, catalogos = CATALOG
 
   useEffect(() => {
     let activo = true;
-    // Las listas son ayudas: si alguna falla, el informe se puede generar igual (con «Todos»).
+    // Las listas son ayudas: si alguna falla, el informe se puede generar igual (con «Todos») y se avisa.
     Promise.allSettled([catalogos.listarEventos(), catalogos.listarSemestres(), catalogos.listarTiposEvento()]).then(
       ([eventos, semestres, tiposEvento]) => {
         if (!activo) return;
         const valor = (r) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
-        setListas({ eventos: valor(eventos), semestres: valor(semestres), tiposEvento: valor(tiposEvento) });
+        const fallidas = Object.entries({ eventos, semestres, tiposEvento })
+          .filter(([, r]) => r.status === 'rejected')
+          .map(([clave]) => clave);
+        setListas({ eventos: valor(eventos), semestres: valor(semestres), tiposEvento: valor(tiposEvento), fallidas });
       }
     );
     return () => {
       activo = false;
     };
-  }, [catalogos]);
+  }, [catalogos, versionListas]);
 
   const tipo = buscarTipo(tipos.lista, filtros.tipo);
 
@@ -201,6 +209,22 @@ export default function InformesPage({ api = informeService, catalogos = CATALOG
           </div>
         )}
 
+        {!tipos.cargando && !tipos.error && listas.fallidas.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-muted p-3 text-sm text-ink-900" role="status">
+            <p className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-600" aria-hidden="true" />
+              <span>
+                No se pudo cargar la lista de {listas.fallidas.map((clave) => NOMBRES_LISTAS[clave]).join(' ni la de ')}.
+                Puede generar el informe con «Todos» o volver a cargarla.
+              </span>
+            </p>
+            <Button variant="outline" className="!h-9 !px-3 text-xs" onClick={() => setVersionListas((v) => v + 1)}>
+              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Volver a cargar
+            </Button>
+          </div>
+        )}
+
         {!tipos.cargando && !tipos.error && (
           <FormularioInforme
             tipos={tipos.lista}
@@ -238,8 +262,8 @@ export default function InformesPage({ api = informeService, catalogos = CATALOG
               <div className="flex items-start gap-3 rounded-[12px] border border-border bg-surface-muted p-3 text-sm text-ink-900" role="status">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-600" aria-hidden="true" />
                 <p>
-                  Cambió los filtros después de generar este informe. Pulse «Generar informe» para actualizarlo; la
-                  exportación usa los filtros del informe que se muestra.
+                  Cambió los filtros después de generar este informe. Pulse «Generar informe» para actualizarlo antes
+                  de exportar.
                 </p>
               </div>
             )}
@@ -254,6 +278,8 @@ export default function InformesPage({ api = informeService, catalogos = CATALOG
                     parametros={resultado.parametros}
                     api={api}
                     titulo="Exportar"
+                    deshabilitado={filtrosCambiaron}
+                    motivoDeshabilitado="Los filtros cambiaron: genere de nuevo el informe para exportarlo."
                     {...(descargar ? { descargar } : {})}
                   />
                 }

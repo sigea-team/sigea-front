@@ -375,3 +375,18 @@ export function ordenarEventos(eventos) {
     return String(a?.nombre || '').localeCompare(String(b?.nombre || ''), 'es');
   });
 }
+
+/**
+ * Texto de un Blob. Usa `Blob.text()` y, si el navegador no lo tiene, `FileReader`.
+ * @param {Blob} blob
+ * @returns {Promise<string>}
+ */
+export function leerTexto(blob) {
+  if (typeof blob.text === 'function') return blob.text();
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onload = () => resolver(String(lector.result ?? ''));
+    lector.onerror = () => rechazar(lector.error);
+    lector.readAsText(blob);
+  });
+}

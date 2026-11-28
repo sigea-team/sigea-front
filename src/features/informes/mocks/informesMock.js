@@ -199,11 +199,16 @@ export function crearInformesApiMock({
   };
 }
 
-/** Listas del formulario (eventos, semestres y tipos de evento) para Storybook. */
-export function crearCatalogosMock({ ms = 100 } = {}) {
+/**
+ * Listas del formulario (eventos, semestres y tipos de evento) para Storybook.
+ * @param {{ ms?: number, fallan?: Array<'eventos'|'semestres'|'tiposEvento'> }} [opciones] - `fallan`: listas que
+ *   responden sin conexión (aviso de carga parcial).
+ */
+export function crearCatalogosMock({ ms = 100, fallan = [] } = {}) {
+  const responder = (clave, valor) => (fallan.includes(clave) ? sinConexion() : espera(valor, ms));
   return {
-    listarEventos: () => espera(EVENTOS_MOCK.map((e) => ({ ...e })), ms),
-    listarSemestres: () => espera(['2026-2', '2026-1'], ms),
-    listarTiposEvento: () => espera([{ id: 1, nombre: 'Congreso' }, { id: 2, nombre: 'Seminario' }], ms),
+    listarEventos: () => responder('eventos', EVENTOS_MOCK.map((e) => ({ ...e }))),
+    listarSemestres: () => responder('semestres', ['2026-2', '2026-1']),
+    listarTiposEvento: () => responder('tiposEvento', [{ id: 1, nombre: 'Congreso' }, { id: 2, nombre: 'Seminario' }]),
   };
 }

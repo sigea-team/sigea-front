@@ -1,5 +1,6 @@
 import { httpClient } from './httpClient';
 import {
+  leerTexto,
   nombreArchivoDeCabecera,
   nombreRespaldo,
   normalizarInforme,
@@ -72,13 +73,25 @@ export async function exportarInforme(parametros, formato) {
     const datos = err?.response?.data;
     if (datos && typeof Blob !== 'undefined' && datos instanceof Blob) {
       try {
-        err.response.data = JSON.parse(await datos.text());
+        err.response.data = JSON.parse(await leerTexto(datos));
       } catch {
+        // Cuerpo vacío o que no es JSON: se interpreta solo por el código HTTP.
         err.response.data = {};
       }
     }
     throw err;
   }
+}
+
+/**
+ * Eventos para la lista del formulario. A diferencia de `eventoService.listarEventos`, no oculta los errores, para
+ * poder avisar que la lista no se cargó.
+ * Endpoint: GET /api/v1/eventos
+ * @returns {Promise<Array>}
+ */
+export async function listarEventosInforme() {
+  const { data } = await httpClient.get('/eventos');
+  return Array.isArray(data) ? data : [];
 }
 
 /** Agrupa las funciones para poder inyectar una API simulada en Storybook. */
