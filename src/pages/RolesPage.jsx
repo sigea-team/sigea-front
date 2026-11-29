@@ -22,8 +22,10 @@ import RoleFormModal from '../features/roles/components/RoleFormModal';
 import RoleDeleteModal from '../features/roles/components/RoleDeleteModal';
 import UsuarioRolesModal from '../features/roles/components/UsuarioRolesModal';
 import { rolService } from '../api/rolService';
+import { useAuth } from '../context/AuthContext';
+import { useAuthStore } from '../store/authStore';
 import { esRolEvaluador, mensajeErrorApi } from '../features/roles/rolUtils';
-import { ROLES_ADMINISTRADOR, PERMISO_EVALUAR } from '../utils/permisos';
+import { ROLES_ADMINISTRADOR, PERMISO_EVALUAR, puede } from '../utils/permisos';
 
 /**
  * @file RolesPage.jsx
@@ -38,8 +40,20 @@ const esRolSistema = (rol) => ROLES_ADMINISTRADOR.includes(String(rol?.nombre).t
 
 const coincide = (texto, q) => String(texto || '').toLowerCase().includes(q);
 
-export default function RolesPage({ api = rolService, onSelectNav }) {
-  const [pestana, setPestana] = useState('roles'); // 'roles' | 'usuarios'
+export default function RolesPage({ api = rolService, onSelectNav, usuario: usuarioProp }) {
+  const auth = useAuth();
+  const storeUser = useAuthStore((state) => state.usuario);
+  const usuario = usuarioProp || auth?.usuario || storeUser;
+
+  // Cada acción se muestra según el permiso que exige su endpoint (el administrador las tiene todas).
+  const veRoles = puede(usuario, 'ROLES_VER');
+  const puedeCrear = puede(usuario, 'ROLES_CREAR');
+  const puedeEditar = puede(usuario, 'ROLES_EDITAR');
+  const puedeEliminar = puede(usuario, 'ROLES_ELIMINAR');
+  const veUsuarios = puede(usuario, 'USUARIOS_VER', 'USUARIOS_GESTIONAR_ROLES');
+  const puedeAsignar = puede(usuario, 'USUARIOS_GESTIONAR_ROLES');
+
+  const [pestana, setPestana] = useState(veRoles || !veUsuarios ? 'roles' : 'usuarios'); // 'roles' | 'usuarios'
 
   const [roles, setRoles] = useState([]);
   const [permisos, setPermisos] = useState([]);
@@ -61,14 +75,17 @@ export default function RolesPage({ api = rolService, onSelectNav }) {
 
   const cargarTodo = useCallback(
     () =>
-      Promise.all([api.listarRoles(), api.listarPermisos(), api.listarUsuarios()])
+      // Cada lista se carga por separado: una cuenta puede tener permiso para una y no para otra
+      // (por ejemplo, ROLES_VER sin USUARIOS_VER). Un 403 deja esa lista vacía sin mostrar error.
+      Promise.allSettled([api.listarRoles(), api.listarPermisos(), api.listarUsuarios()])
         .then(([r, p, u]) => {
-          setRoles(r);
-          setPermisos(p);
-          setUsuarios(u);
-          setErrorCarga(null);
+          const valor = (res) => (res.status === 'fulfilled' ? res.value : []);
+          setRoles(valor(r));
+          setPermisos(valor(p));
+          setUsuarios(valor(u));
+          const fallo = [r, p, u].find((res) => res.status === 'rejected' && res.reason?.response?.status !== 403);
+          setErrorCarga(fallo ? mensajeErrorApi(fallo.reason, 'No fue posible cargar los roles y usuarios.') : null);
         })
-        .catch((err) => setErrorCarga(mensajeErrorApi(err, 'No fue posible cargar los roles y usuarios.')))
         .finally(() => setCargando(false)),
     [api]
   );
@@ -239,7 +256,7 @@ export default function RolesPage({ api = rolService, onSelectNav }) {
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Actualizar</span>
             </Button>
-            {pestana === 'roles' && (
+            {pestana === 'roles' && puedeCrear && (
               <Button type="button" variant="primary" onClick={() => abrirRol(null)} disabled={cargando}>
                 <Plus className="w-4 h-4" />
                 <span>Crear Nuevo Rol</span>
@@ -256,12 +273,16 @@ export default function RolesPage({ api = rolService, onSelectNav }) {
         )}
 
         <div role="tablist" className="inline-flex items-center gap-1.5 p-1 bg-surface-muted rounded-[8px] border border-border">
-          <button type="button" role="tab" aria-selected={pestana === 'roles'} className={claseTab(pestana === 'roles')} onClick={() => setPestana('roles')}>
-            <span className="inline-flex items-center gap-1.5"><Shield className="w-4 h-4" />Roles ({roles.length})</span>
-          </button>
-          <button type="button" role="tab" aria-selected={pestana === 'usuarios'} className={claseTab(pestana === 'usuarios')} onClick={() => setPestana('usuarios')}>
-            <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" />Usuarios ({usuarios.length})</span>
-          </button>
+          {veRoles && (
+            <button type="button" role="tab" aria-selected={pestana === 'roles'} className={claseTab(pestana === 'roles')} onClick={() => setPestana('roles')}>
+              <span className="inline-flex items-center gap-1.5"><Shield className="w-4 h-4" />Roles ({roles.length})</span>
+            </button>
+          )}
+          {veUsuarios && (
+            <button type="button" role="tab" aria-selected={pestana === 'usuarios'} className={claseTab(pestana === 'usuarios')} onClick={() => setPestana('usuarios')}>
+              <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" />Usuarios ({usuarios.length})</span>
+            </button>
+          )}
         </div>
 
         {pestana === 'roles' ? (
@@ -330,22 +351,27 @@ export default function RolesPage({ api = rolService, onSelectNav }) {
                           </td>
                           <td className="py-4 px-6 align-middle text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => abrirRol(rol)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold bg-white border border-field-border hover:bg-surface-muted cursor-pointer"
-                              >
-                                <Pencil className="w-3.5 h-3.5 text-ink-600" />
-                                <span>Editar</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setRolEliminando(rol)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold text-brand-600 bg-brand-100 border border-brand-600 hover:bg-brand-100 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Eliminar</span>
-                              </button>
+                              {puedeEditar && (
+                                <button
+                                  type="button"
+                                  onClick={() => abrirRol(rol)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold bg-white border border-field-border hover:bg-surface-muted cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5 text-ink-600" />
+                                  <span>Editar</span>
+                                </button>
+                              )}
+                              {puedeEliminar && (
+                                <button
+                                  type="button"
+                                  onClick={() => setRolEliminando(rol)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold text-brand-600 bg-brand-100 border border-brand-600 hover:bg-brand-100 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Eliminar</span>
+                                </button>
+                              )}
+                              {!puedeEditar && !puedeEliminar && <span className="text-xs text-ink-300">Solo lectura</span>}
                             </div>
                           </td>
                         </tr>
@@ -437,14 +463,18 @@ export default function RolesPage({ api = rolService, onSelectNav }) {
                               )}
                             </td>
                             <td className="py-4 px-6 align-middle text-right">
-                              <button
-                                type="button"
-                                onClick={() => abrirUsuario(u)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold bg-white border border-field-border hover:bg-surface-muted cursor-pointer"
-                              >
-                                <UserCog className="w-3.5 h-3.5 text-ink-600" />
-                                <span>Asignar roles</span>
-                              </button>
+                              {puedeAsignar ? (
+                                <button
+                                  type="button"
+                                  onClick={() => abrirUsuario(u)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold bg-white border border-field-border hover:bg-surface-muted cursor-pointer"
+                                >
+                                  <UserCog className="w-3.5 h-3.5 text-ink-600" />
+                                  <span>Asignar roles</span>
+                                </button>
+                              ) : (
+                                <span className="text-xs text-ink-300">Solo lectura</span>
+                              )}
                             </td>
                           </tr>
                         );
@@ -476,7 +506,7 @@ export default function RolesPage({ api = rolService, onSelectNav }) {
         role={rolEliminando && { ...rolEliminando, label: rolEliminando.nombre, usuariosAsignados: rolEliminando.usuariosActivosAsignados }}
         onClose={() => setRolEliminando(null)}
         onConfirmDelete={() => eliminarRol(rolEliminando)}
-        onNavigateToUsers={() => verUsuariosDelRol(rolEliminando)}
+        onNavigateToUsers={veUsuarios ? () => verUsuariosDelRol(rolEliminando) : () => setRolEliminando(null)}
       />
 
       {usuarioEditando && (
@@ -505,4 +535,6 @@ RolesPage.propTypes = {
     actualizarRolesUsuario: PropTypes.func.isRequired,
   }),
   onSelectNav: PropTypes.func,
+  /** Usuario de la sesión; por defecto se toma del contexto de autenticación (Storybook lo inyecta). */
+  usuario: PropTypes.object,
 };

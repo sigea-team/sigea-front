@@ -29,7 +29,7 @@ import HistorialPeriodoPage from './pages/HistorialPeriodoPage';
 import MisCertificadosPage from './pages/MisCertificadosPage';
 import VerificarCertificadoPage from './pages/VerificarCertificadoPage';
 import ProtectedRoute from './routes/ProtectedRoute';
-import AdminRoute from './routes/AdminRoute';
+import PermisoRoute from './routes/PermisoRoute';
 import EvaluadorRoute from './routes/EvaluadorRoute';
 import SinPerfilEvaluadorRoute from './routes/SinPerfilEvaluadorRoute';
 
@@ -98,10 +98,12 @@ function App() {
             {/* HU-12: perfil de ingreso «Conferencista»: el conferencista actualiza su trayectoria */}
             <Route path="/mi-perfil-conferencista" element={<MiPerfilConferencistaPage />} />
 
-            {/* Solo administradores (la API también lo valida y responde 403) */}
-            <Route element={<AdminRoute />}>
+            {/* HU-02: administrador o permisos del módulo, en el perfil de gestión (la API también lo valida y responde 403) */}
+            <Route element={<PermisoRoute permisos={['ROLES_VER', 'USUARIOS_GESTIONAR_ROLES']} />}>
               <Route path="/roles" element={<RolesPage />} />
               <Route path="/roles-permisos" element={<RolesPage />} />
+            </Route>
+            <Route element={<PermisoRoute permisos={['AUDITORIA_VER']} />}>
               <Route path="/auditoria" element={<AuditoriaPage />} />
             </Route>
           </Route>

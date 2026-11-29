@@ -28,7 +28,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { RUTA_MI_PERFIL_CONFERENCISTA, esModoConferencista, useAuthStore } from '../../store/authStore';
-import { esAdministrador, veEvaluaciones, veEventos } from '../../utils/permisos';
+import { esSesionGestion, puede, veEvaluaciones, veEventos } from '../../utils/permisos';
 import { veMemoriaHistorica } from '../../features/memoria/memoriaUtils';
 import { veHistorialPeriodo } from '../../features/historialPeriodo/historialPeriodoUtils';
 import { RUTA_INFORMES, veInformes } from '../../features/informes/informeUtils';
@@ -308,8 +308,10 @@ export default function Sidebar({
     );
   }
 
-  // Con sesión: lógica de items original
-  const isAdmin = esAdministrador(usuario);
+  // Con sesión: lógica de items original.
+  // HU-02: los módulos de gestión se muestran por permiso (la misma regla del backend), así los roles
+  // creados por el administrador también se usan. El administrador conserva todos.
+  const enGestion = esSesionGestion(usuario);
   const esPonente =
     usuario?.modoIngreso === 'PONENTE' ||
     usuario?.roles?.includes('PONENTE') ||
@@ -320,7 +322,7 @@ export default function Sidebar({
 
   // Criterio Ponente: Si la persona ingresa como ponente, únicamente le sale en el sidebar
   // las opciones para gestión y envío de propuestas.
-  if (esPonente && !isAdmin) {
+  if (esPonente && !enGestion) {
     navItems = [
       DEFAULT_NAV_ITEMS.find((item) => item.id === 'home'),
       MIS_PROPUESTAS_NAV_ITEM,
@@ -332,9 +334,9 @@ export default function Sidebar({
   } else {
     // Para administradores y otros roles:
     navItems = DEFAULT_NAV_ITEMS.filter((item) => {
-      // Convocatorias solo visible para administradores en este flujo (los ponentes van por el flujo dedicado de arriba)
+      // Convocatorias solo visible para quien las gestiona en este flujo (los ponentes van por el flujo dedicado de arriba)
       if (item.id === 'convocatorias') {
-        return isAdmin;
+        return puede(usuario, 'CONVOCATORIAS_GESTIONAR');
       }
       // Con el perfil «Evaluador» no se muestran Eventos ni Certificados
       if (item.id === 'eventos' || item.id === 'certificados') {
@@ -367,18 +369,30 @@ export default function Sidebar({
       }
     }
 
-    if (isAdmin) {
+    // Agenda (AGENDA_GESTIONAR) y Salas (EVENTOS_EDITAR), después de Eventos.
+    const itemsEventos = [
+      puede(usuario, 'AGENDA_GESTIONAR') && AGENDA_NAV_ITEM,
+      puede(usuario, 'EVENTOS_EDITAR') && SALAS_NAV_ITEM,
+    ].filter(Boolean);
+    if (itemsEventos.length > 0) {
       const evIdx = navItems.findIndex((item) => item.id === 'eventos');
       if (evIdx !== -1) {
-        navItems.splice(evIdx + 1, 0, AGENDA_NAV_ITEM, SALAS_NAV_ITEM);
+        navItems.splice(evIdx + 1, 0, ...itemsEventos);
       } else {
-        navItems.push(AGENDA_NAV_ITEM, SALAS_NAV_ITEM);
+        navItems.push(...itemsEventos);
       }
+    }
+    // Roles y permisos (ROLES_VER o USUARIOS_GESTIONAR_ROLES) y Auditoría (AUDITORIA_VER), antes de Mi cuenta.
+    const itemsAdministracion = [
+      puede(usuario, 'ROLES_VER', 'USUARIOS_GESTIONAR_ROLES') && ADMIN_NAV_ITEM,
+      puede(usuario, 'AUDITORIA_VER') && AUDITORIA_NAV_ITEM,
+    ].filter(Boolean);
+    if (itemsAdministracion.length > 0) {
       const cuentaIndex = navItems.findIndex((item) => item.id === 'cuenta');
       if (cuentaIndex !== -1) {
-        navItems.splice(cuentaIndex, 0, ADMIN_NAV_ITEM, AUDITORIA_NAV_ITEM);
+        navItems.splice(cuentaIndex, 0, ...itemsAdministracion);
       } else {
-        navItems.push(ADMIN_NAV_ITEM, AUDITORIA_NAV_ITEM);
+        navItems.push(...itemsAdministracion);
       }
     }
 

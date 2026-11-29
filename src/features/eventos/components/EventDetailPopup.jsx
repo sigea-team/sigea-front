@@ -104,7 +104,9 @@ function SeccionAcciones({ titulo, children }) {
  * @param {Object|null} props.evento - Evento seleccionado con toda su información.
  * @param {string} [props.nombreBase] - Nombre del evento base cuando es edición.
  * @param {number} [props.derivadas] - Cantidad de ediciones derivadas.
- * @param {boolean} [props.isAdmin] - Si el usuario actual es administrador.
+ * @param {boolean} [props.isAdmin] - Si la sesión ve el evento en modo de gestión (administrador o rol con permisos de gestión).
+ * @param {function(string): boolean} [props.puedeAccion] - HU-02: indica si la sesión tiene el permiso de una acción
+ *   ('editar', 'agenda', 'presupuesto'...). Por defecto todas, como antes para el administrador.
  * @param {boolean} [props.puedeEliminarHistorico]
  * @param {function(): void} props.onClose
  * @param {function(Object): void} props.onPublicar
@@ -116,6 +118,7 @@ export default function EventDetailPopup({
   nombreBase,
   derivadas = 0,
   isAdmin,
+  puedeAccion = () => true,
   puedeEliminarHistorico,
   onClose,
   onPublicar,
@@ -308,7 +311,7 @@ export default function EventDetailPopup({
             </h4>
 
             {/* Acciones directas para Administrador */}
-            {isAdmin && puedePublicar && (
+            {isAdmin && puedePublicar && puedeAccion('publicar') && (
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
@@ -321,7 +324,7 @@ export default function EventDetailPopup({
                   <Globe className="w-4 h-4" aria-hidden="true" />
                   Publicar evento
                 </button>
-                {puedeEditar && (
+                {puedeEditar && puedeAccion('editar') && (
                   <button
                     type="button"
                     onClick={ejecutarAccion('editar')}
@@ -353,115 +356,166 @@ export default function EventDetailPopup({
             {/* Secciones agrupadas de gestión (anteriormente desplegable Más) */}
             {isAdmin && (
               <div className="space-y-4 divide-y divide-border pt-1">
+                {/* HU-02: cada botón se muestra solo con su permiso; una sección sin botones no se muestra */}
                 {evento.archivado ? (
                   <>
-                    <SeccionAcciones titulo="Memoria histórica">
-                      <BotonAccion icono={Eye} onClick={ejecutarAccion('memoria')}>
-                        Ver memoria histórica
-                      </BotonAccion>
-                      <BotonAccion icono={Award} onClick={ejecutarAccion('certificados')}>
-                        Certificados emitidos
-                      </BotonAccion>
-                    </SeccionAcciones>
+                    {(puedeAccion('memoria') || puedeAccion('certificados')) && (
+                      <SeccionAcciones titulo="Memoria histórica">
+                        {puedeAccion('memoria') && (
+                          <BotonAccion icono={Eye} onClick={ejecutarAccion('memoria')}>
+                            Ver memoria histórica
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('certificados') && (
+                          <BotonAccion icono={Award} onClick={ejecutarAccion('certificados')}>
+                            Certificados emitidos
+                          </BotonAccion>
+                        )}
+                      </SeccionAcciones>
+                    )}
 
-                    <SeccionAcciones titulo="Ediciones">
-                      <BotonAccion icono={History} onClick={ejecutarAccion('historial')}>
-                        Historial de ediciones
-                      </BotonAccion>
-                      <BotonAccion icono={CopyPlus} onClick={ejecutarAccion('edicion')}>
-                        Crear nueva edición
-                      </BotonAccion>
-                    </SeccionAcciones>
+                    {(puedeAccion('historial') || puedeAccion('edicion')) && (
+                      <SeccionAcciones titulo="Ediciones">
+                        {puedeAccion('historial') && (
+                          <BotonAccion icono={History} onClick={ejecutarAccion('historial')}>
+                            Historial de ediciones
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('edicion') && (
+                          <BotonAccion icono={CopyPlus} onClick={ejecutarAccion('edicion')}>
+                            Crear nueva edición
+                          </BotonAccion>
+                        )}
+                      </SeccionAcciones>
+                    )}
 
-                    <SeccionAcciones titulo="Zona de eliminación">
-                      <BotonAccion
-                        icono={ShieldAlert}
-                        variant={puedeEliminarHistorico ? 'danger' : 'disabled'}
-                        disabled={!puedeEliminarHistorico}
-                        motivo="Requiere la autorización especial MEMORIA_HISTORICA_ELIMINAR."
-                        onClick={ejecutarAccion('eliminarHistorico')}
-                      >
-                        Eliminar con autorización especial
-                      </BotonAccion>
-                    </SeccionAcciones>
+                    {puedeAccion('eliminarHistorico') && (
+                      <SeccionAcciones titulo="Zona de eliminación">
+                        <BotonAccion
+                          icono={ShieldAlert}
+                          variant={puedeEliminarHistorico ? 'danger' : 'disabled'}
+                          disabled={!puedeEliminarHistorico}
+                          motivo="Requiere la autorización especial MEMORIA_HISTORICA_ELIMINAR."
+                          onClick={ejecutarAccion('eliminarHistorico')}
+                        >
+                          Eliminar con autorización especial
+                        </BotonAccion>
+                      </SeccionAcciones>
+                    )}
                   </>
                 ) : (
                   <>
-                    <SeccionAcciones titulo="Configuración del evento">
-                      {(evento.estado === 'habilitado' || evento.estado === 'en_ejecucion') && (
-                        <BotonAccion icono={CalendarDays} onClick={ejecutarAccion('fechas')}>
-                          Modificar fechas
+                    {['fechas', 'parametros', 'comite', 'conferencistas', 'salas', 'agenda'].some(puedeAccion) && (
+                      <SeccionAcciones titulo="Configuración del evento">
+                        {(evento.estado === 'habilitado' || evento.estado === 'en_ejecucion') && puedeAccion('fechas') && (
+                          <BotonAccion icono={CalendarDays} onClick={ejecutarAccion('fechas')}>
+                            Modificar fechas
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('parametros') && (
+                          <BotonAccion icono={Tags} onClick={ejecutarAccion('parametros')}>
+                            Tipos y líneas temáticas
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('comite') && (
+                          <BotonAccion icono={Users} onClick={ejecutarAccion('comite')}>
+                            Comité organizador
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('conferencistas') && (
+                          <BotonAccion icono={Mic} onClick={ejecutarAccion('conferencistas')}>
+                            Conferencistas
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('salas') && (
+                          <BotonAccion icono={Building} onClick={ejecutarAccion('salas')}>
+                            Salas y espacios
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('agenda') && (
+                          <BotonAccion icono={CalendarClock} onClick={ejecutarAccion('agenda')}>
+                            Agenda y actividades
+                          </BotonAccion>
+                        )}
+                      </SeccionAcciones>
+                    )}
+
+                    {(puedeAccion('encuestas') || puedeAccion('certificados')) && (
+                      <SeccionAcciones titulo="Participantes y Certificación">
+                        {puedeAccion('encuestas') && (
+                          <BotonAccion icono={ClipboardList} onClick={ejecutarAccion('encuestas')}>
+                            Encuestas de satisfacción
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('certificados') && (
+                          <BotonAccion icono={Award} onClick={ejecutarAccion('certificados')}>
+                            Gestión de certificados
+                          </BotonAccion>
+                        )}
+                      </SeccionAcciones>
+                    )}
+
+                    {['presupuesto', 'presupuestoAprobado', 'ejecucion'].some(puedeAccion) && (
+                      <SeccionAcciones titulo="Gestión Presupuestal">
+                        {puedeAccion('presupuesto') && (
+                          <BotonAccion icono={Wallet} onClick={ejecutarAccion('presupuesto')}>
+                            Presupuesto preliminar
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('presupuestoAprobado') && (
+                          <BotonAccion icono={ShieldCheck} onClick={ejecutarAccion('presupuestoAprobado')}>
+                            Presupuesto aprobado
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('ejecucion') && (
+                          <BotonAccion icono={TrendingUp} onClick={ejecutarAccion('ejecucion')}>
+                            Gastos y ejecución
+                          </BotonAccion>
+                        )}
+                      </SeccionAcciones>
+                    )}
+
+                    {(puedeAccion('historial') || puedeAccion('edicion')) && (
+                      <SeccionAcciones titulo="Ediciones">
+                        {puedeAccion('historial') && (
+                          <BotonAccion icono={History} onClick={ejecutarAccion('historial')}>
+                            Historial de ediciones
+                          </BotonAccion>
+                        )}
+                        {puedeAccion('edicion') && (
+                          <BotonAccion icono={CopyPlus} onClick={ejecutarAccion('edicion')}>
+                            Crear nueva edición
+                          </BotonAccion>
+                        )}
+                      </SeccionAcciones>
+                    )}
+
+                    {puedeAccion('cierre') && (
+                      <SeccionAcciones titulo="Memoria y Cierre">
+                        <BotonAccion
+                          icono={Archive}
+                          disabled={!puedeCerrarFormalmente(evento)}
+                          motivo="Disponible una vez concluido el último día del evento."
+                          onClick={ejecutarAccion('cierre')}
+                        >
+                          Cierre formal del evento
                         </BotonAccion>
-                      )}
-                      <BotonAccion icono={Tags} onClick={ejecutarAccion('parametros')}>
-                        Tipos y líneas temáticas
-                      </BotonAccion>
-                      <BotonAccion icono={Users} onClick={ejecutarAccion('comite')}>
-                        Comité organizador
-                      </BotonAccion>
-                      <BotonAccion icono={Mic} onClick={ejecutarAccion('conferencistas')}>
-                        Conferencistas
-                      </BotonAccion>
-                      <BotonAccion icono={Building} onClick={ejecutarAccion('salas')}>
-                        Salas y espacios
-                      </BotonAccion>
-                      <BotonAccion icono={CalendarClock} onClick={ejecutarAccion('agenda')}>
-                        Agenda y actividades
-                      </BotonAccion>
-                    </SeccionAcciones>
+                      </SeccionAcciones>
+                    )}
 
-                    <SeccionAcciones titulo="Participantes y Certificación">
-                      <BotonAccion icono={ClipboardList} onClick={ejecutarAccion('encuestas')}>
-                        Encuestas de satisfacción
-                      </BotonAccion>
-                      <BotonAccion icono={Award} onClick={ejecutarAccion('certificados')}>
-                        Gestión de certificados
-                      </BotonAccion>
-                    </SeccionAcciones>
-
-                    <SeccionAcciones titulo="Gestión Presupuestal">
-                      <BotonAccion icono={Wallet} onClick={ejecutarAccion('presupuesto')}>
-                        Presupuesto preliminar
-                      </BotonAccion>
-                      <BotonAccion icono={ShieldCheck} onClick={ejecutarAccion('presupuestoAprobado')}>
-                        Presupuesto aprobado
-                      </BotonAccion>
-                      <BotonAccion icono={TrendingUp} onClick={ejecutarAccion('ejecucion')}>
-                        Gastos y ejecución
-                      </BotonAccion>
-                    </SeccionAcciones>
-
-                    <SeccionAcciones titulo="Ediciones">
-                      <BotonAccion icono={History} onClick={ejecutarAccion('historial')}>
-                        Historial de ediciones
-                      </BotonAccion>
-                      <BotonAccion icono={CopyPlus} onClick={ejecutarAccion('edicion')}>
-                        Crear nueva edición
-                      </BotonAccion>
-                    </SeccionAcciones>
-
-                    <SeccionAcciones titulo="Memoria y Cierre">
-                      <BotonAccion
-                        icono={Archive}
-                        disabled={!puedeCerrarFormalmente(evento)}
-                        motivo="Disponible una vez concluido el último día del evento."
-                        onClick={ejecutarAccion('cierre')}
-                      >
-                        Cierre formal del evento
-                      </BotonAccion>
-                    </SeccionAcciones>
-
-                    <SeccionAcciones titulo="Zona de eliminación">
-                      <BotonAccion
-                        icono={Trash2}
-                        variant={editable ? 'danger' : 'disabled'}
-                        disabled={!editable}
-                        motivo="Solo se puede eliminar mientras el evento esté en configuración."
-                        onClick={ejecutarAccion('eliminar')}
-                      >
-                        Eliminar evento
-                      </BotonAccion>
-                    </SeccionAcciones>
+                    {puedeAccion('eliminar') && (
+                      <SeccionAcciones titulo="Zona de eliminación">
+                        <BotonAccion
+                          icono={Trash2}
+                          variant={editable ? 'danger' : 'disabled'}
+                          disabled={!editable}
+                          motivo="Solo se puede eliminar mientras el evento esté en configuración."
+                          onClick={ejecutarAccion('eliminar')}
+                        >
+                          Eliminar evento
+                        </BotonAccion>
+                      </SeccionAcciones>
+                    )}
                   </>
                 )}
               </div>

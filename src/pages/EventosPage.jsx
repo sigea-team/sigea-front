@@ -51,7 +51,7 @@ import {
 import EventCard from '../features/eventos/components/EventCard';
 import EventDetailPopup from '../features/eventos/components/EventDetailPopup';
 import { useAuth } from '../context/AuthContext';
-import { esAdministrador } from '../utils/permisos';
+import { gestionaEventos, puede, puedeAccionEvento } from '../utils/permisos';
 
 /**
  * @file EventosPage.jsx
@@ -125,7 +125,12 @@ export default function EventosPage({
 }) {
   const auth = useAuth();
   const usuarioActual = usuarioProp || auth?.usuario;
-  const isAdmin = esAdministrador(usuarioActual);
+  // HU-02: la vista de gestión y cada acción se deciden por permisos (la misma regla del backend),
+  // así los roles creados por el administrador también se usan. El administrador conserva todas.
+  const vistaGestion = gestionaEventos(usuarioActual);
+  const puedeCrearEvento = puede(usuarioActual, 'EVENTOS_CREAR');
+  const puedeAdministrarTipos = puede(usuarioActual, 'EVENTOS_EDITAR');
+  const puedeAccion = (tipo) => puedeAccionEvento(usuarioActual, tipo);
   const navigate = useNavigate();
   // HU-29: misma regla que la API (REPORTES_VER, EVENTOS_EDITAR o administrador).
   const puedeVerIndicadores = veIndicadoresEvento(usuarioActual);
@@ -206,7 +211,7 @@ export default function EventosPage({
       .then((data) => {
         if (!activo) return;
         const lista = Array.isArray(data) ? data : [];
-        setEventos(isAdmin ? lista : filtrarEventosPublicos(lista));
+        setEventos(vistaGestion ? lista : filtrarEventosPublicos(lista));
         setErrorCarga(false);
       })
       .catch((err) => {
@@ -234,7 +239,7 @@ export default function EventosPage({
     return () => {
       activo = false;
     };
-  }, [api, version, isAdmin]);
+  }, [api, version, vistaGestion]);
 
   const recargar = () => {
     setCargando(true);
@@ -349,7 +354,7 @@ export default function EventosPage({
 
   return (
     <MainLayout
-      title={isAdmin ? "Gestión de eventos" : "Eventos académicos"}
+      title={vistaGestion ? "Gestión de eventos" : "Eventos académicos"}
       activeNav="eventos"
       onSelectNav={onSelectNav}
       usuario={usuarioActual}
@@ -359,27 +364,31 @@ export default function EventosPage({
         <div className="flex items-end justify-between gap-4 pb-4 border-b border-border">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-brand-600 flex items-center gap-1.5">
-              SIGEA — {isAdmin ? 'Gestión de eventos' : 'Eventos académicos'}
+              SIGEA — {vistaGestion ? 'Gestión de eventos' : 'Eventos académicos'}
             </span>
             <h2 className="font-serif-title text-2xl sm:text-3xl text-ink-900 mt-1 tracking-tight">
-              {isAdmin ? 'Eventos y ediciones' : 'Catálogo de eventos'}
+              {vistaGestion ? 'Eventos y ediciones' : 'Catálogo de eventos'}
             </h2>
             <p className="text-sm text-ink-600 mt-1 max-w-2xl">
-              {isAdmin
+              {vistaGestion
                 ? 'Crea los eventos del programa y reutiliza su configuración en cada nueva edición.'
                 : 'Consulta los eventos académicos institucionales programados por la universidad.'}
             </p>
           </div>
-          {isAdmin && (
+          {vistaGestion && (puedeAdministrarTipos || puedeCrearEvento) && (
             <div className="flex items-center gap-3 shrink-0">
-              <Button type="button" variant="outline" onClick={() => setTiposAbierto(true)}>
-                <Shapes className="w-4 h-4" />
-                <span>Tipos de evento</span>
-              </Button>
-              <Button type="button" variant="primary" onClick={() => setModal({ tipo: 'crear', evento: null })}>
-                <Plus className="w-4 h-4" />
-                <span>Crear evento</span>
-              </Button>
+              {puedeAdministrarTipos && (
+                <Button type="button" variant="outline" onClick={() => setTiposAbierto(true)}>
+                  <Shapes className="w-4 h-4" />
+                  <span>Tipos de evento</span>
+                </Button>
+              )}
+              {puedeCrearEvento && (
+                <Button type="button" variant="primary" onClick={() => setModal({ tipo: 'crear', evento: null })}>
+                  <Plus className="w-4 h-4" />
+                  <span>Crear evento</span>
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -439,7 +448,7 @@ export default function EventosPage({
               <>
                 <p className="font-semibold text-base text-ink-900">Todavía no hay eventos registrados</p>
                 <p className="text-xs mt-1 text-ink-600">
-                  {isAdmin ? 'Usa «Crear evento» para registrar el primero.' : 'Próximamente se publicarán nuevos eventos académicos.'}
+                  {puedeCrearEvento ? 'Usa «Crear evento» para registrar el primero.' : 'Próximamente se publicarán nuevos eventos académicos.'}
                 </p>
               </>
             )}
@@ -537,7 +546,8 @@ export default function EventosPage({
         evento={eventoDetalle}
         nombreBase={eventoDetalle?.eventoBaseId ? nombrePorId[eventoDetalle.eventoBaseId] : null}
         derivadas={eventoDetalle ? (edicionesPorBase[eventoDetalle.id] || 0) : 0}
-        isAdmin={isAdmin}
+        isAdmin={vistaGestion}
+        puedeAccion={puedeAccion}
         puedeEliminarHistorico={puedeEliminarHistorico}
         puedeVerIndicadores={puedeVerIndicadores}
         onClose={cerrarDetalle}

@@ -27,7 +27,7 @@ import {
   puedeEnviarPropuesta,
 } from '../features/convocatorias/convocatoriaUtils';
 import { useAuth } from '../context/AuthContext';
-import { esAdministrador } from '../utils/permisos';
+import { puede } from '../utils/permisos';
 
 /**
  * @file ConvocatoriasPage.jsx
@@ -105,7 +105,9 @@ export default function ConvocatoriasPage({
 
   const auth = useAuth();
   const usuarioActual = usuarioProp || auth?.usuario;
-  const isAdmin = esAdministrador(usuarioActual);
+  // HU-02: vista de gestión con el permiso del backend (CONVOCATORIAS_GESTIONAR o administrador),
+  // así los roles creados por el administrador también se usan.
+  const isAdmin = puede(usuarioActual, 'CONVOCATORIAS_GESTIONAR');
 
   useEffect(() => {
     let activo = true;
