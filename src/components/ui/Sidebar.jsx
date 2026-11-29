@@ -23,6 +23,7 @@ import {
   Archive,
   BarChart3,
   ShieldCheck,
+  FileSearch,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -30,6 +31,7 @@ import { RUTA_MI_PERFIL_CONFERENCISTA, esModoConferencista, useAuthStore } from 
 import { esAdministrador, veEvaluaciones, veEventos } from '../../utils/permisos';
 import { veMemoriaHistorica } from '../../features/memoria/memoriaUtils';
 import { veHistorialPeriodo } from '../../features/historialPeriodo/historialPeriodoUtils';
+import { RUTA_INFORMES, veInformes } from '../../features/informes/informeUtils';
 
 /**
  * Ítems de navegación para visitantes sin sesión (modo asistente público).
@@ -123,6 +125,14 @@ const HISTORIAL_PERIODO_NAV_ITEM = {
   label: 'Historial e Indicadores',
   icon: BarChart3,
   href: '/historial-periodos',
+};
+
+/** HU-30: informes parametrizables con exportación a PDF y Excel. */
+const INFORMES_NAV_ITEM = {
+  id: 'informes',
+  label: 'Informes',
+  icon: FileSearch,
+  href: RUTA_INFORMES,
 };
 
 /** HU-21: Programar actividades de la agenda controlando conflictos y simultáneas */
@@ -392,6 +402,14 @@ export default function Sidebar({
           .find((indice) => indice !== -1);
         navItems.splice(anclaIdx === undefined ? navItems.length : anclaIdx + 1, 0, HISTORIAL_PERIODO_NAV_ITEM);
       }
+    }
+
+    // HU-30: informes parametrizables (administrador, REPORTES_VER o EVENTOS_EDITAR), después de Historial e Indicadores.
+    if (veEventos(usuario) && veInformes(usuario)) {
+      const anclaIdx = ['historial-periodo', 'memoria-historica', 'salas', 'agenda', 'eventos']
+        .map((id) => navItems.findIndex((item) => item.id === id))
+        .find((indice) => indice !== -1);
+      navItems.splice(anclaIdx === undefined ? navItems.length : anclaIdx + 1, 0, INFORMES_NAV_ITEM);
     }
   }
 

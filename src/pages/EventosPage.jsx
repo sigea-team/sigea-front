@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { Plus, Search, Shapes, ChevronLeft, ChevronRight } from 'lucide-react';
 import MainLayout from '../components/ui/MainLayout';
@@ -40,6 +41,7 @@ import CierreFormalModal from '../features/memoria/components/CierreFormalModal'
 import MemoriaHistoricaModal from '../features/memoria/components/MemoriaHistoricaModal';
 import EliminacionHistoricaModal from '../features/memoria/components/EliminacionHistoricaModal';
 import { puedeEliminarConAutorizacion } from '../features/memoria/memoriaUtils';
+import { rutaIndicadores, veIndicadoresEvento } from '../features/indicadores/indicadoresUtils';
 import {
   ESTADOS_EVENTO,
   extraerError,
@@ -124,6 +126,9 @@ export default function EventosPage({
   const auth = useAuth();
   const usuarioActual = usuarioProp || auth?.usuario;
   const isAdmin = esAdministrador(usuarioActual);
+  const navigate = useNavigate();
+  // HU-29: misma regla que la API (REPORTES_VER, EVENTOS_EDITAR o administrador).
+  const puedeVerIndicadores = veIndicadoresEvento(usuarioActual);
   const puedeEliminarHistorico = puedeEliminarConAutorizacion(usuarioActual);
 
   const [eventos, setEventos] = useState([]);
@@ -155,6 +160,11 @@ export default function EventosPage({
    * @param {Object} evento
    */
   const manejarAccionPopup = (tipo, evento) => {
+    // HU-29: los indicadores son una página aparte, no un modal.
+    if (tipo === 'indicadores') {
+      navigate(rutaIndicadores(evento.id));
+      return;
+    }
     setModal({ tipo, evento });
   };
 
@@ -529,6 +539,7 @@ export default function EventosPage({
         derivadas={eventoDetalle ? (edicionesPorBase[eventoDetalle.id] || 0) : 0}
         isAdmin={isAdmin}
         puedeEliminarHistorico={puedeEliminarHistorico}
+        puedeVerIndicadores={puedeVerIndicadores}
         onClose={cerrarDetalle}
         onPublicar={publicar}
         onAccion={manejarAccionPopup}
