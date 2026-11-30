@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
 import { Send, FileText, Calendar, AlertCircle } from 'lucide-react';
 import ModalShell from '../../eventos/components/ModalShell';
 import TextArea from '../../eventos/components/TextArea';
 import Input from '../../../components/ui/Input';
+import Select from '../../../components/ui/Select';
 import Button from '../../../components/ui/Button';
 import AutorFormSection from './AutorFormSection';
 import AutoresList from './AutoresList';
@@ -12,6 +13,7 @@ import DocumentosUploader from './DocumentosUploader';
 import { validarPropuesta } from '../propuestaUtils';
 import { interpretarErrorPropuesta } from '../documentoUtils';
 import { propuestaService } from '../../../api/propuestaService';
+import { parametroEventoService } from '../../../api/parametroEventoService';
 import { formatearFechaHora } from '../../convocatorias/convocatoriaUtils';
 
 /**
@@ -49,6 +51,7 @@ const ALERTA_EXITO = {
  * @param {function(): void} props.onClose - Callback al cerrar el modal.
  * @param {function(Object): void} [props.onPropuestaEnviada] - Callback invocado tras enviar la propuesta con éxito.
  * @param {typeof propuestaService} [props.api=propuestaService] - Cliente de API para el envío de propuestas.
+ * @param {{ listar: Function }} [props.apiLineas=parametroEventoService] - Cliente para cargar las líneas temáticas del evento.
  * @returns {JSX.Element|null}
  */
 export default function PropuestaFormModal({
@@ -57,12 +60,40 @@ export default function PropuestaFormModal({
   onClose,
   onPropuestaEnviada,
   api = propuestaService,
+  apiLineas = parametroEventoService,
 }) {
   const [form, setForm] = useState({
     titulo: '',
     resumen: '',
-    ejeTematico: '',
+    lineaTematicaId: '',
+    palabrasClave: '',
   });
+
+  // Líneas temáticas definidas por el organizador para el evento de la convocatoria.
+  const [lineas, setLineas] = useState([]);
+  const eventoId = convocatoria?.eventoId;
+  // El modal se monta de nuevo por cada convocatoria (key en ConvocatoriasPage), así que basta con el estado inicial.
+  const [cargandoLineas, setCargandoLineas] = useState(Boolean(eventoId));
+  const [errorLineas, setErrorLineas] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen || !eventoId) return undefined;
+    let activo = true;
+    apiLineas
+      .listar('lineas', eventoId)
+      .then((data) => {
+        if (activo) setLineas(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (activo) setErrorLineas('No se pudieron cargar las líneas temáticas del evento.');
+      })
+      .finally(() => {
+        if (activo) setCargandoLineas(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [isOpen, eventoId, apiLineas]);
 
   const [autores, setAutores] = useState([]);
   const [autorEnEdicion, setAutorEnEdicion] = useState(null);
@@ -132,7 +163,7 @@ export default function PropuestaFormModal({
       Swal.fire({
         icon: 'error',
         title: 'Verifique los campos requeridos',
-        text: errs.autores || errs.titulo || errs.resumen || errs.documentos || 'Por favor complete todos los datos requeridos antes de enviar la propuesta.',
+        text: errs.autores || errs.titulo || errs.resumen || errs.lineaTematicaId || errs.palabrasClave || errs.documentos || 'Por favor complete todos los datos requeridos antes de enviar la propuesta.',
         confirmButtonText: 'Entendido',
         confirmButtonColor: '#a6192e',
         customClass: {
@@ -287,12 +318,43 @@ export default function PropuestaFormModal({
             required
           />
 
+          <div>
+            <Select
+              label="Línea temática"
+              name="lineaTematicaId"
+              value={form.lineaTematicaId}
+              onChange={(e) => handleChange('lineaTematicaId', e.target.value)}
+              options={lineas.map((l) => ({ value: String(l.id), label: l.nombre }))}
+              placeholder={cargandoLineas ? 'Cargando líneas temáticas...' : 'Seleccione la línea temática'}
+              error={errores.lineaTematicaId}
+              disabled={cargandoLineas || lineas.length === 0}
+              required
+            />
+            {errorLineas && (
+              <p className="text-xs text-brand-700 mt-1" role="alert">{errorLineas}</p>
+            )}
+            {!cargandoLineas && !errorLineas && lineas.length === 0 && (
+              <p className="flex items-start gap-1.5 text-xs text-brand-700 mt-1" role="alert">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                El evento todavía no tiene líneas temáticas. Comuníquese con el organizador antes de enviar la propuesta.
+              </p>
+            )}
+            {(() => {
+              const elegida = lineas.find((l) => String(l.id) === form.lineaTematicaId);
+              return elegida?.descripcion ? (
+                <p className="text-xs text-ink-600 mt-1">{elegida.descripcion}</p>
+              ) : null;
+            })()}
+          </div>
+
           <Input
-            label="Eje Temático o Área de Conocimiento (Opcional)"
-            name="ejeTematico"
-            value={form.ejeTematico}
-            onChange={(e) => handleChange('ejeTematico', e.target.value)}
-            placeholder="Ej. Ingeniería de Software, Ciencia de Datos, Telecomunicaciones"
+            label="Palabras clave"
+            name="palabrasClave"
+            value={form.palabrasClave}
+            onChange={(e) => handleChange('palabrasClave', e.target.value)}
+            placeholder="Separadas por comas. Ej. aprendizaje automático, diagnóstico, salud"
+            error={errores.palabrasClave}
+            maxLength={255}
           />
         </div>
 
