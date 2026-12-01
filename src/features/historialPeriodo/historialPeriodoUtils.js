@@ -57,26 +57,26 @@ export function validarSemestresComparacion(semestreA, semestreB) {
 export const ROLES_PARTICIPACION = {
   PARTICIPANTE: {
     label: 'Participante',
-    badgeClass: 'text-blue-800 bg-blue-50 border-blue-200',
-    dotClass: 'bg-blue-500',
+    badgeClass: 'text-ink-900 bg-surface-muted border-border',
+    dotClass: 'bg-ink-300',
     descripcion: 'Inscrito al evento o a sus actividades',
   },
   PONENTE: {
     label: 'Ponente',
-    badgeClass: 'text-emerald-800 bg-emerald-50 border-emerald-200',
-    dotClass: 'bg-emerald-500',
+    badgeClass: 'text-brand-700 bg-brand-100 border-brand-100',
+    dotClass: 'bg-brand-600',
     descripcion: 'Ponente en actividad o propuesta aprobada',
   },
   CONFERENCISTA: {
     label: 'Conferencista',
-    badgeClass: 'text-purple-800 bg-purple-50 border-purple-200',
-    dotClass: 'bg-purple-500',
+    badgeClass: 'text-white bg-ink-900 border-ink-900',
+    dotClass: 'bg-ink-900',
     descripcion: 'Conferencista invitado del evento',
   },
   AUTOR: {
     label: 'Autor',
-    badgeClass: 'text-amber-800 bg-amber-50 border-amber-200',
-    dotClass: 'bg-amber-500',
+    badgeClass: 'text-ink-600 bg-surface border-ink-300',
+    dotClass: 'bg-ink-600',
     descripcion: 'Autor o coautor de propuesta postulada',
   },
 };
@@ -88,14 +88,14 @@ export const TENDENCIAS = {
   AUMENTO: {
     codigo: 'AUMENTO',
     label: 'Aumento',
-    badgeClass: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    badgeClass: 'text-ink-900 bg-surface-muted border-ink-300',
     icono: 'TrendingUp',
     signo: '+',
   },
   DISMINUCION: {
     codigo: 'DISMINUCION',
     label: 'Disminución',
-    badgeClass: 'text-rose-700 bg-rose-50 border-rose-200',
+    badgeClass: 'text-brand-700 bg-brand-100 border-brand-100',
     icono: 'TrendingDown',
     signo: '-',
   },

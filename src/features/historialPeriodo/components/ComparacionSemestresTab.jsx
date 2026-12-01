@@ -109,9 +109,9 @@ export default function ComparacionSemestresTab({ api = periodoAcademicoService 
   const renderIconoTendencia = (iconoNombre) => {
     switch (iconoNombre) {
       case 'TrendingUp':
-        return <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />;
+        return <TrendingUp className="w-3.5 h-3.5 text-ink-900" />;
       case 'TrendingDown':
-        return <TrendingDown className="w-3.5 h-3.5 text-rose-600" />;
+        return <TrendingDown className="w-3.5 h-3.5 text-brand-600" />;
       case 'Minus':
         return <Minus className="w-3.5 h-3.5 text-ink-600" />;
       default:
@@ -228,7 +228,7 @@ export default function ComparacionSemestresTab({ api = periodoAcademicoService 
               <span className="px-3 py-1.5 rounded-lg bg-brand-100/60 text-brand-700 text-xs font-semibold">
                 Base: {resultado.semestreA}
               </span>
-              <span className="px-3 py-1.5 rounded-lg bg-emerald-100/60 text-emerald-800 text-xs font-semibold">
+              <span className="px-3 py-1.5 rounded-lg bg-brand-100 text-brand-700 text-xs font-semibold">
                 Comparado: {resultado.semestreB}
               </span>
             </div>
@@ -290,9 +290,9 @@ export default function ComparacionSemestresTab({ api = periodoAcademicoService 
                             <span
                               className={
                                 item.diferencia > 0
-                                  ? 'text-emerald-700'
+                                  ? 'text-ink-900'
                                   : item.diferencia < 0
-                                  ? 'text-rose-700'
+                                  ? 'text-brand-700'
                                   : 'text-ink-600'
                               }
                             >
@@ -303,9 +303,9 @@ export default function ComparacionSemestresTab({ api = periodoAcademicoService 
                             <span
                               className={
                                 item.variacionPorcentual > 0
-                                  ? 'text-emerald-700 font-semibold'
+                                  ? 'text-ink-900 font-semibold'
                                   : item.variacionPorcentual < 0
-                                  ? 'text-rose-700 font-semibold'
+                                  ? 'text-brand-700 font-semibold'
                                   : 'text-ink-600'
                               }
                             >

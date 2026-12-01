@@ -192,7 +192,7 @@ export default function PeriodosIndicadoresTab({ api = periodoAcademicoService }
 
               <div className="bg-surface border border-border rounded-xl p-3.5 shadow-2xs">
                 <span className="text-[11px] font-semibold text-ink-600 uppercase block">Aprobación Propuestas</span>
-                <span className="text-2xl font-serif-title font-bold text-emerald-700 block mt-1">
+                <span className="text-2xl font-serif-title font-bold text-ink-900 block mt-1">
                   {formatearPorcentaje(indicadores.tasaAprobacionPropuestas)}
                 </span>
                 <span className="text-[10px] text-ink-600">

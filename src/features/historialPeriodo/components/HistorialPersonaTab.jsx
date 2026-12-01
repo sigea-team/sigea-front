@@ -396,8 +396,8 @@ export default function HistorialPersonaTab({ api = historialParticipacionServic
                         <div className="p-4 bg-surface-muted/30 space-y-4">
                           {/* Tema de conferencia registrada */}
                           {evento.temaConferencia && (
-                            <div className="p-3 rounded-lg bg-purple-50/70 border border-purple-200 text-xs text-purple-900 flex items-start gap-2">
-                              <Award className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
+                            <div className="p-3 rounded-lg bg-surface border border-border text-xs text-ink-900 flex items-start gap-2">
+                              <Award className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                               <div>
                                 <span className="font-semibold block">Tema de conferencia o ponencia:</span>
                                 <span>{evento.temaConferencia}</span>
