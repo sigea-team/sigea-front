@@ -100,12 +100,12 @@ export default function HomeConvocatoriasSection({ convocatorias = [], cargando 
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                           estaAbierta
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                            ? 'bg-brand-100 text-brand-700 border border-brand-100'
                             : 'bg-amber-50 text-amber-700 border border-amber-100'
                         }`}
                       >
                         {estaAbierta ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-600" />
                         ) : (
                           <Clock className="w-3.5 h-3.5 text-amber-600" />
                         )}

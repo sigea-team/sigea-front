@@ -7,20 +7,20 @@
  */
 
 import { httpClient } from './httpClient';
-import { esAdministrador } from '../utils/permisos';
+import { puede } from '../utils/permisos';
 
 /** Permiso que exige el backend para consultar el log (además del rol ADMIN). */
 export const AUDITORIA_PERMISO_REQUERIDO = 'AUDITORIA_VER';
 
 /**
- * Indica si la interfaz debe ofrecer la auditoría a este usuario. La respuesta de login no
- * incluye permisos individuales, así que en el frontend se usa el rol de administrador;
- * el backend vuelve a validar el permiso o el rol en cada petición.
+ * Indica si la interfaz debe ofrecer la auditoría a este usuario: administrador o permiso AUDITORIA_VER
+ * (la respuesta de login incluye los permisos de los roles, HU-02), en el perfil de gestión.
+ * El backend vuelve a validar el permiso o el rol en cada petición.
  * @param {Object|null|undefined} usuario
  * @returns {boolean}
  */
 export function puedeVerAuditoria(usuario) {
-  return esAdministrador(usuario);
+  return puede(usuario, AUDITORIA_PERMISO_REQUERIDO);
 }
 
 /**

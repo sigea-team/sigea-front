@@ -107,6 +107,14 @@ export function validarPropuesta(propuesta) {
     errores.resumen = 'El resumen debe contener al menos 20 caracteres.';
   }
 
+  if (!propuesta?.lineaTematicaId) {
+    errores.lineaTematicaId = 'Seleccione la línea temática del evento en la que se clasifica la propuesta.';
+  }
+
+  if (propuesta?.palabrasClave && propuesta.palabrasClave.trim().length > 255) {
+    errores.palabrasClave = 'Las palabras clave no pueden superar los 255 caracteres.';
+  }
+
   if (!Array.isArray(propuesta?.autores) || propuesta.autores.length === 0) {
     errores.autores = 'Debe registrar al menos un autor o ponente en la propuesta.';
   }

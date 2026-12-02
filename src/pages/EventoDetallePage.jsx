@@ -213,10 +213,10 @@ export default function EventoDetallePage({
                   <span
                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${
                       esVirtual
-                        ? 'bg-blue-50 text-blue-700 border border-blue-100'
+                        ? 'bg-ink-900 text-white border border-ink-900'
                         : esHibrido
-                        ? 'bg-purple-50 text-purple-700 border border-purple-100'
-                        : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                        ? 'bg-surface-muted text-ink-900 border border-ink-300'
+                        : 'bg-brand-100 text-brand-700 border border-brand-100'
                     }`}
                   >
                     {esVirtual ? (
@@ -393,8 +393,8 @@ export default function EventoDetallePage({
                       className="border border-border rounded-[12px] p-5 space-y-3 bg-surface-muted/40 hover:bg-surface-muted transition-colors flex flex-col justify-between"
                     >
                       <div className="space-y-2">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-600" />
                           <span>Recepción de Ponencias</span>
                         </div>
                         <h3 className="font-serif-title text-lg text-ink-900">
@@ -429,7 +429,7 @@ export default function EventoDetallePage({
       </main>
 
       {/* Pie de página institucional */}
-      <Footer compacto />
+      <Footer />
     </div>
   );
 }

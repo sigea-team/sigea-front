@@ -59,7 +59,7 @@ const rangoHoras = (a) => `${horaCorta(a.horaInicio) || '--:--'} – ${horaCorta
 
 /** Etiqueta y colores de cada estado de actividad. */
 const ESTADOS_VISUALES = {
-  inscrito: { texto: 'Inscrito', clase: 'bg-green-50 text-green-700 border-green-200', icono: CheckCircle2 },
+  inscrito: { texto: 'Inscrito', clase: 'bg-surface-muted text-ink-900 border-ink-300', icono: CheckCircle2 },
   agotado: { texto: 'Cupo agotado', clase: 'bg-red-50 text-red-700 border-red-200', icono: XCircle },
   conflicto: { texto: 'Cruce de horario', clase: 'bg-amber-50 text-amber-800 border-amber-200', icono: AlertTriangle },
   cerrada: { texto: 'Inscripciones cerradas', clase: 'bg-surface-muted text-ink-600 border-border', icono: Lock },
@@ -81,7 +81,7 @@ function EstadoBadge({ estado }) {
 function BarraCupo({ cupo }) {
   if (!cupo) return <p className="text-[11px] text-ink-600">Cupo no disponible</p>;
   const pct = porcentajeOcupacion(cupo);
-  const color = cupo.cupoAgotado ? 'bg-red-600' : pct >= 80 ? 'bg-amber-500' : 'bg-green-600';
+  const color = cupo.cupoAgotado ? 'bg-brand-600' : pct >= 80 ? 'bg-amber-500' : 'bg-ink-900';
   return (
     <div className="w-full">
       <div className="flex justify-between text-[11px] text-ink-600 mb-1">
@@ -339,8 +339,8 @@ export default function InscripcionEventoModal({
           {/* Paso 1: inscripción al evento */}
           {inscripcion ? (
             <div className="space-y-3">
-              <section className="rounded-[12px] border border-green-200 bg-green-50 px-4 py-3 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <section className="rounded-[12px] border border-ink-300 bg-surface-muted px-4 py-3 flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-ink-900 shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm">
                   <p className="font-semibold text-ink-900">Estás inscrito en este evento</p>
                   <p className="text-ink-600 text-xs mt-0.5">
@@ -428,7 +428,7 @@ export default function InscripcionEventoModal({
                           <li
                             key={actividad.id}
                             className={`rounded-[12px] border p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 ${
-                              estado === 'inscrito' ? 'border-green-200 bg-green-50/40' : 'border-border bg-white'
+                              estado === 'inscrito' ? 'border-ink-300 bg-surface-muted' : 'border-border bg-white'
                             }`}
                           >
                             <div className="flex-1 min-w-0 space-y-1.5">

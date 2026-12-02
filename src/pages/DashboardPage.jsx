@@ -26,7 +26,7 @@ import { eventoService } from '../api/eventoService';
 import { convocatoriaService } from '../api/convocatoriaService';
 import { propuestaService } from '../api/propuestaService';
 import BannerModoEvaluador from '../features/evaluaciones/components/BannerModoEvaluador';
-import { esAdministrador, puedeEvaluar } from '../utils/permisos';
+import { esAdministrador, esSesionGestion, gestionaEventos, puede, puedeEvaluar } from '../utils/permisos';
 import EstadoEventoBadge from '../features/eventos/components/EstadoEventoBadge';
 import { filtrarEventosPublicos } from '../features/eventos/eventoUtils';
 
@@ -39,7 +39,10 @@ export default function DashboardPage({
   const storeUser = useAuthStore((state) => state.usuario);
   const usuario = contextUser || storeUser;
 
-  const isAdmin = esAdministrador(usuario);
+  // HU-02: panel de gestión para el administrador y para roles con permisos de gestión.
+  const isAdmin = esSesionGestion(usuario);
+  const veTodasConvocatorias = puede(usuario, 'CONVOCATORIAS_GESTIONAR', 'EVENTOS_VER');
+  const veTodosEventos = gestionaEventos(usuario);
   const esPonente =
     usuario?.modoIngreso === 'PONENTE' ||
     usuario?.roles?.includes('PONENTE') ||
@@ -73,13 +76,13 @@ export default function DashboardPage({
 
     Promise.allSettled([
       apiEventos.listarEventos(),
-      apiConvocatorias.listarConvocatorias(isAdmin),
+      apiConvocatorias.listarConvocatorias(veTodasConvocatorias),
       apiPropuestas.listarMisPropuestas().catch(() => []),
     ]).then(([resEventos, resConvocatorias, resPropuestas]) => {
       if (!activo) return;
 
       if (resEventos.status === 'fulfilled' && Array.isArray(resEventos.value)) {
-        setEventos(isAdmin ? resEventos.value : filtrarEventosPublicos(resEventos.value));
+        setEventos(veTodosEventos ? resEventos.value : filtrarEventosPublicos(resEventos.value));
       } else {
         setEventos([]);
       }
@@ -106,7 +109,7 @@ export default function DashboardPage({
     return () => {
       activo = false;
     };
-  }, [apiEventos, apiConvocatorias, apiPropuestas, isAdmin, version]);
+  }, [apiEventos, apiConvocatorias, apiPropuestas, veTodasConvocatorias, veTodosEventos, version]);
 
   // Métricas calculadas sobre datos reales
   const totalEventos = eventos.length;
@@ -366,7 +369,7 @@ export default function DashboardPage({
           <h3 className="font-semibold text-ink-900 text-base mb-2">Información de la Sesión Actual</h3>
           <p><strong className="text-ink-900">Nombre Completo:</strong> {nombreCompleto}</p>
           <p><strong className="text-ink-900">Correo Electrónico:</strong> {email}</p>
-          <p><strong className="text-ink-900">Perfil de Ingreso:</strong> {esConferencista ? 'Conferencista invitado' : esEvaluador ? 'Evaluador de Propuestas' : isAdmin ? 'Administrador del Sistema' : 'Asistente General'}</p>
+          <p><strong className="text-ink-900">Perfil de Ingreso:</strong> {esConferencista ? 'Conferencista invitado' : esEvaluador ? 'Evaluador de Propuestas' : esAdministrador(usuario) ? 'Administrador del Sistema' : isAdmin ? 'Gestión (según los permisos de sus roles)' : 'Asistente General'}</p>
           <p><strong className="text-ink-900">Rol del Sistema:</strong> {rol}</p>
           {afiliacion && <p><strong className="text-ink-900">Afiliación Institucional:</strong> {afiliacion}</p>}
         </div>

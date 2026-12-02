@@ -44,7 +44,7 @@ const ESTILO_SWAL = {
 };
 
 const ESTILO_RESULTADO = {
-  registrada: { clase: 'border-green-200 bg-green-50 text-green-800', icono: CheckCircle2 },
+  registrada: { clase: 'border-ink-300 bg-surface-muted text-ink-900', icono: CheckCircle2 },
   duplicada: { clase: 'border-amber-200 bg-amber-50 text-amber-900', icono: AlertTriangle },
   rechazada: { clase: 'border-red-200 bg-red-50 text-red-800', icono: XCircle },
   error: { clase: 'border-red-200 bg-red-50 text-red-800', icono: XCircle },
@@ -87,7 +87,7 @@ function ResultadoLectura({ resultado }) {
 
 function BadgeAsistencia({ asistencia }) {
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-green-200 bg-green-50 text-green-700 text-[11px] font-semibold whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-ink-300 bg-surface-muted text-ink-900 text-[11px] font-semibold whitespace-nowrap">
       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
       Asistió · {horaRegistro(asistencia.fechaHoraRegistro)}
       {asistencia.metodoRegistro === 'manual' ? ' (manual)' : ''}
@@ -383,7 +383,7 @@ export default function RegistroAsistenciaModal({
                   aria-valuemax={100}
                   aria-label="Porcentaje de asistencia"
                 >
-                  <div className="h-full bg-green-600 transition-all" style={{ width: `${pct}%` }} />
+                  <div className="h-full bg-ink-900 transition-all" style={{ width: `${pct}%` }} />
                 </div>
               </div>
               <p className="text-[11px] text-ink-600 leading-relaxed flex gap-1.5">

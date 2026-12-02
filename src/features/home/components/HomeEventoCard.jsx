@@ -59,10 +59,10 @@ export default function HomeEventoCard({ evento, onVerDetalle }) {
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
                 esVirtual
-                  ? 'bg-blue-50 text-blue-700 border border-blue-100'
+                  ? 'bg-ink-900 text-white border border-ink-900'
                   : esHibrido
-                  ? 'bg-purple-50 text-purple-700 border border-purple-100'
-                  : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                  ? 'bg-surface-muted text-ink-900 border border-ink-300'
+                  : 'bg-brand-100 text-brand-700 border border-brand-100'
               }`}
             >
               {esVirtual ? (

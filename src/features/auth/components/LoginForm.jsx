@@ -26,7 +26,7 @@ import { reenviarVerificacion, despertarServidor } from '../../../api/authServic
 import { obtenerMiPerfilConferencista } from '../../../api/conferencistaService';
 import { useAuth } from '../../../context/AuthContext';
 import { RUTA_MI_PERFIL_CONFERENCISTA, rutaSegunRoles, useAuthStore } from '../../../store/authStore';
-import { puedeEvaluar, tieneRolAdministrador } from '../../../utils/permisos';
+import { puedeEvaluar, tienePermisoGestion } from '../../../utils/permisos';
 import AvisoBloqueo from './AvisoBloqueo';
 import SelectorPerfilAcceso from './SelectorPerfilAcceso';
 
@@ -147,19 +147,20 @@ export default function LoginForm() {
         modoFinal.toUpperCase()
       );
 
-      // Si seleccionó modo Administrador, validar que la cuenta realmente tenga privilegios de administrador
+      // Perfil Administrador (gestión): la cuenta debe ser administradora o tener algún permiso de gestión
+      // por sus roles (HU-02), así los roles creados por el administrador se pueden usar.
       if (modoFinal === 'administrador') {
         const usuarioLogueado = sesion?.usuario;
-        if (!tieneRolAdministrador(usuarioLogueado)) {
+        if (!tienePermisoGestion(usuarioLogueado)) {
           // Revertir y limpiar la sesión guardada
           useAuthStore.getState().cerrarSesion();
-          const mensajeError = 'Acceso denegado: Esta cuenta no cuenta con rol de Administrador. Por favor ingresa seleccionando tu perfil correspondiente (Asistente, Ponente o Conferencista).';
+          const mensajeError = 'Acceso denegado: esta cuenta no tiene rol de administrador ni permisos de gestión. Por favor ingresa seleccionando tu perfil correspondiente (Asistente, Ponente o Conferencista).';
           setGeneralError(mensajeError);
 
           Swal.fire({
             icon: 'error',
             title: 'Acceso Denegado',
-            text: 'Esta cuenta no tiene privilegios de Administrador. Solo las cuentas autorizadas como administrador pueden ingresar en este perfil.',
+            text: 'Esta cuenta no tiene privilegios de gestión. Solo las cuentas con rol de administrador o con permisos de gestión asignados pueden ingresar en este perfil.',
             confirmButtonText: 'Entendido',
             confirmButtonColor: '#a6192e',
             customClass: { popup: 'rounded-[16px]' },

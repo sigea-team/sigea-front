@@ -23,8 +23,8 @@ export const propuestaService = {
    * @param {string|number} datos.convocatoriaId
    * @param {string} datos.titulo
    * @param {string} datos.resumen
-   * @param {string} [datos.ejeTematico] - Mapeado a palabrasClave para el backend.
-   * @param {number} [datos.lineaTematicaId] - ID de línea temática (opcional).
+   * @param {string} [datos.palabrasClave] - Palabras clave separadas por comas.
+   * @param {number} datos.lineaTematicaId - ID de la línea temática del evento (obligatorio).
    * @param {Array<Object>} datos.autores - Lista de autores en formato frontend { nombreCompleto, correo, filiacion, rol }.
    * @returns {Promise<Object>} Propuesta creada con autores asociados.
    */
@@ -38,8 +38,8 @@ export const propuestaService = {
       convocatoriaId: Number(datos.convocatoriaId),
       titulo: datos.titulo,
       resumen: datos.resumen,
-      palabrasClave: datos.ejeTematico || null,
-      lineaTematicaId: datos.lineaTematicaId || null,
+      palabrasClave: (datos.palabrasClave ?? datos.ejeTematico) || null,
+      lineaTematicaId: datos.lineaTematicaId ? Number(datos.lineaTematicaId) : null,
       autores: autoresBackend,
     };
 
@@ -99,8 +99,8 @@ export const propuestaService = {
       convocatoriaId: Number(datos.convocatoriaId),
       titulo: datos.titulo,
       resumen: datos.resumen,
-      palabrasClave: datos.ejeTematico || null,
-      lineaTematicaId: datos.lineaTematicaId || null,
+      palabrasClave: (datos.palabrasClave ?? datos.ejeTematico) || null,
+      lineaTematicaId: datos.lineaTematicaId ? Number(datos.lineaTematicaId) : null,
       autores: (datos.autores || []).map((autor, index) => autorFrontToBackend(autor, index + 1)),
     };
     const { data } = await httpClient.post(

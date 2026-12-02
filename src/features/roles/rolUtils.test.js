@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { agruparPermisosPorModulo, esRolEvaluador, validarRol, mensajeErrorApi } from './rolUtils';
-import { puedeEvaluar, tienePermiso, veEvaluaciones, veEventos } from '../../utils/permisos';
+import {
+  esSesionGestion,
+  gestionaEventos,
+  puede,
+  puedeAccionEvento,
+  puedeEvaluar,
+  tienePermiso,
+  tienePermisoGestion,
+  veEvaluaciones,
+  veEventos,
+} from '../../utils/permisos';
 import { normalizarSesion } from '../../store/authStore';
 import { crearRolesApiMock, PERMISOS_MOCK } from './mocks/rolesMock';
 
@@ -77,5 +87,54 @@ describe('HU-02 - módulos visibles según el perfil de ingreso', () => {
   it('el perfil Evaluador sin el permiso no ve Evaluaciones; el administrador sí', () => {
     expect(veEvaluaciones({ roles: ['PARTICIPANTE'], permisos: [], modoIngreso: 'EVALUADOR' })).toBe(false);
     expect(veEvaluaciones({ roles: ['ADMIN'], permisos: [], modoIngreso: 'ADMINISTRADOR' })).toBe(true);
+  });
+});
+
+describe('HU-02 - roles creados por el administrador en el perfil de gestión', () => {
+  const coordinador = { roles: ['COORDINADOR'], permisos: ['EVENTOS_CREAR', 'AGENDA_GESTIONAR'] };
+
+  it('un rol con permisos de gestión puede entrar por el perfil Administrador; uno sin ellos no', () => {
+    expect(tienePermisoGestion(coordinador)).toBe(true);
+    expect(tienePermisoGestion({ roles: ['ADMIN'], permisos: [] })).toBe(true);
+    expect(tienePermisoGestion({ roles: ['PARTICIPANTE'], permisos: [] })).toBe(false);
+    expect(tienePermisoGestion({ roles: ['EVALUADOR'], permisos: ['PROPUESTAS_EVALUAR'] })).toBe(false);
+    expect(tienePermisoGestion(null)).toBe(false);
+  });
+
+  it('los permisos de solo consulta no abren el perfil de gestión', () => {
+    expect(tienePermisoGestion({ roles: ['PARTICIPANTE'], permisos: ['EVENTOS_VER', 'PROPUESTAS_VER'] })).toBe(false);
+    expect(tienePermisoGestion({ roles: ['LECTOR'], permisos: ['EVENTOS_VER', 'REPORTES_VER'] })).toBe(true);
+  });
+
+  it('en el detalle de un evento ve solo las acciones de sus permisos', () => {
+    const sesion = { ...coordinador, modoIngreso: 'ADMINISTRADOR' };
+    expect(esSesionGestion(sesion)).toBe(true);
+    expect(gestionaEventos(sesion)).toBe(true);
+    expect(puedeAccionEvento(sesion, 'agenda')).toBe(true);
+    expect(puedeAccionEvento(sesion, 'presupuesto')).toBe(false);
+    expect(puedeAccionEvento(sesion, 'eliminar')).toBe(false);
+    expect(puedeAccionEvento(sesion, 'accionInexistente')).toBe(false);
+    expect(gestionaEventos({ ...coordinador, modoIngreso: 'ASISTENTE' })).toBe(false);
+  });
+
+  it('en el perfil de gestión ve solo lo que sus permisos permiten', () => {
+    const sesion = { ...coordinador, modoIngreso: 'ADMINISTRADOR' };
+    expect(puede(sesion, 'EVENTOS_CREAR')).toBe(true);
+    expect(puede(sesion, 'ROLES_VER', 'AGENDA_GESTIONAR')).toBe(true);
+    expect(puede(sesion, 'ROLES_VER')).toBe(false);
+    expect(puede(sesion, 'AUDITORIA_VER')).toBe(false);
+  });
+
+  it('con otro perfil de ingreso no ve funciones de gestión, aunque tenga el permiso', () => {
+    expect(puede({ ...coordinador, modoIngreso: 'ASISTENTE' }, 'EVENTOS_CREAR')).toBe(false);
+    expect(puede({ ...coordinador, modoIngreso: 'PONENTE' }, 'EVENTOS_CREAR')).toBe(false);
+    expect(puede({ roles: ['ADMIN'], permisos: [], modoIngreso: 'ASISTENTE' }, 'ROLES_VER')).toBe(false);
+  });
+
+  it('el administrador en el perfil de gestión puede todo', () => {
+    const admin = { roles: ['ADMIN'], permisos: [], modoIngreso: 'ADMINISTRADOR' };
+    expect(puede(admin, 'ROLES_VER')).toBe(true);
+    expect(puede(admin, 'AUDITORIA_VER')).toBe(true);
+    expect(puede(null, 'ROLES_VER')).toBe(false);
   });
 });

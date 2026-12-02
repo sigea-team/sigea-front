@@ -111,7 +111,7 @@ export default function HomeRolesSection() {
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {rolActivo.beneficios.map((beneficio) => (
                 <li key={beneficio} className="flex items-start gap-3 text-xs sm:text-sm text-ink-900 font-normal bg-surface-muted/60 p-3.5 rounded-[10px] border border-border/50">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                   <span className="leading-snug">{beneficio}</span>
                 </li>
               ))}
