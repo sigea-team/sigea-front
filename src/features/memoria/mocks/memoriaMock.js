@@ -1,3 +1,5 @@
+import { nombrePdfMemoria } from '../memoriaUtils';
+
 /**
  * @file memoriaMock.js
  * @description API simulada de la memoria histórica (HU-28) para Storybook y las pruebas en navegador. Mantiene el
@@ -263,6 +265,16 @@ export function crearMemoriaApiMock({
         return errorApi(404, 'MEMORIA_NO_ENCONTRADA', 'El evento todavía no tiene memoria histórica: se consolida con su cierre formal.');
       }
       return espera(memoria, demora);
+    },
+    async descargarPdf(eventoId, nombreEvento) {
+      llamadas.push(['descargarPdf', eventoId]);
+      if (fallarCarga) return fallo();
+      const memoria = lista.find((m) => m.eventoId === eventoId);
+      if (!memoria) {
+        return errorApi(404, 'MEMORIA_NO_ENCONTRADA', 'El evento todavía no tiene memoria histórica: se consolida con su cierre formal.');
+      }
+      const archivo = new Blob(['%PDF-1.4\n% PDF de ejemplo de la memoria histórica\n%%EOF\n'], { type: 'application/pdf' });
+      return espera({ archivo, nombre: nombrePdfMemoria(nombreEvento || memoria.nombre) }, demora);
     },
     async listarMemorias(filtros = {}) {
       llamadas.push(['listarMemorias', filtros]);

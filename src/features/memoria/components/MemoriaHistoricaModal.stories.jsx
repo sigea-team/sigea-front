@@ -25,3 +25,14 @@ export const ConAutorizacionEspecial = {
 export const SinMemoria = {
   args: { evento: { id: 99, nombre: 'Seminario sin cerrar' }, api: crearMemoriaApiMock() },
 };
+
+/** «Descargar PDF» falla: el aviso deja reintentar sin cerrar la memoria. */
+export const ErrorAlDescargarPdf = {
+  args: {
+    evento,
+    api: {
+      ...crearMemoriaApiMock(),
+      descargarPdf: () => Promise.reject({ response: { status: 500, data: { message: 'No se pudo generar el PDF. Intenta de nuevo.' } } }),
+    },
+  },
+};
