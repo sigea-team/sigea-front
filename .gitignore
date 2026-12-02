@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+# Copias de respaldo de variables de entorno locales (p. ej. .env.local.bak)
+.env*.bak
 
 # Editor directories and files
 .vscode/*
@@ -22,3 +24,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+*storybook.log
+storybook-static
