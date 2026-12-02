@@ -215,6 +215,23 @@ export function formatearValorIndicador(indicador) {
   return numero.toLocaleString('es-CO', { maximumFractionDigits: 2 });
 }
 
+/**
+ * Nombre de respaldo del PDF de la memoria (si el navegador no recibe `Content-Disposition`): sin tildes ni espacios.
+ * @param {string} [nombreEvento]
+ * @returns {string} p. ej. `memoria-historica-semana-de-ingenieria.pdf`
+ */
+export function nombrePdfMemoria(nombreEvento) {
+  const base = String(nombreEvento || '')
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/, '');
+  return `memoria-historica-${base || 'evento'}.pdf`;
+}
+
 /** Pesos colombianos sin decimales. */
 export function formatearPesos(valor) {
   const numero = Number(valor);

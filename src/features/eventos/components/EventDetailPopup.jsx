@@ -137,7 +137,7 @@ export default function EventDetailPopup({
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !document.querySelector('.swal2-container')) onClose();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -162,7 +162,6 @@ export default function EventDetailPopup({
   const puedeEditar = editable && !evento.archivado;
 
   const ejecutarAccion = (tipo) => () => {
-    onClose();
     onAccion(tipo, evento);
   };
 
@@ -315,10 +314,7 @@ export default function EventDetailPopup({
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    onClose();
-                    onPublicar(evento);
-                  }}
+                  onClick={() => onPublicar(evento)}
                   className="flex-1 h-11 inline-flex items-center justify-center gap-2 rounded-[8px] bg-brand-600 text-surface text-sm font-medium hover:bg-brand-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 cursor-pointer shadow-xs"
                 >
                   <Globe className="w-4 h-4" aria-hidden="true" />

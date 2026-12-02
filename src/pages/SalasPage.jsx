@@ -32,6 +32,9 @@ import AsignarSalaEventoModal from '../features/salas/components/AsignarSalaEven
 import { formatearHora } from '../features/salas/salaUtils';
 import { avisarDisponibilidad, conMensajeApi, mensajeApi } from '../features/salas/salaAvisos';
 import { useAuth } from '../context/AuthContext';
+import { puede } from '../utils/permisos';
+import ParametrosEventoModal from '../features/eventos/components/ParametrosEventoModal';
+import { parametroEventoService } from '../api/parametroEventoService';
 
 /**
  * @file SalasPage.jsx
@@ -42,6 +45,9 @@ import { useAuth } from '../context/AuthContext';
 export default function SalasPage({ api = salaService, apiEventos = eventoService }) {
   const { eventoId: eventoIdParam } = useParams();
   const { usuario } = useAuth();
+  const puedeAdministrarTipos = puede(usuario, 'EVENTOS_EDITAR');
+  const [tiposAbierto, setTiposAbierto] = useState(false);
+  const [versionTipos, setVersionTipos] = useState(0);
 
   const [eventos, setEventos] = useState([]);
   const [eventoSeleccionadoId, setEventoSeleccionadoId] = useState(eventoIdParam || '');
@@ -1194,6 +1200,22 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
           ponentes={ponentes}
           onClose={() => setModalProgramar(false)}
           onSubmit={handleProgramarActividad}
+          onAdministrarTipos={puedeAdministrarTipos ? () => setTiposAbierto(true) : undefined}
+          versionTipos={versionTipos}
+        />
+      )}
+
+      {tiposAbierto && eventoActual && (
+        <ParametrosEventoModal
+          key={`tipos-salas-${eventoActual.id}`}
+          isOpen
+          evento={eventoActual}
+          api={parametroEventoService}
+          pestanaInicial="tipos"
+          onClose={() => {
+            setTiposAbierto(false);
+            setVersionTipos((v) => v + 1);
+          }}
         />
       )}
 

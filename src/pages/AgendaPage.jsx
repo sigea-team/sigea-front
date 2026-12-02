@@ -11,10 +11,14 @@ import {
   User,
   Layers,
   AlertCircle,
+  Tags,
 } from 'lucide-react';
 import MainLayout from '../components/ui/MainLayout';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
+import { useAuthStore } from '../store/authStore';
+import { puede } from '../utils/permisos';
+import ParametrosEventoModal from '../features/eventos/components/ParametrosEventoModal';
 import { eventoService } from '../api/eventoService';
 import { salaService } from '../api/salaService';
 import { conferencistaService } from '../api/conferencistaService';
@@ -81,11 +85,25 @@ export default function AgendaPage({
 
   // Modal para crear / editar actividad
   const [modalFormulario, setModalFormulario] = useState(null); // null | { tipo: 'crear'|'editar', actividad: ... }
+  // HU-05: administración de tipos de actividad para el admin
+  const [tiposAbierto, setTiposAbierto] = useState(false);
   // HU-24: actividad cuya asistencia se está registrando
   const [actividadAsistencia, setActividadAsistencia] = useState(null);
 
+  const usuario = useAuthStore((s) => s.usuario);
+  const puedeAdministrarTipos = puede(usuario, 'EVENTOS_EDITAR');
+
   const idEventoActivo = eventoIdParam || eventoSeleccionadoId;
   const recargar = () => setVersion((v) => v + 1);
+
+  const cerrarTipos = () => {
+    setTiposAbierto(false);
+    if (!idEventoActivo) return;
+    apiParametros
+      .listar('tipos', idEventoActivo)
+      .then((lista) => setTiposActividad(Array.isArray(lista) ? lista : []))
+      .catch(() => {});
+  };
 
   // 1. Cargar lista de eventos disponibles
   useEffect(() => {
@@ -274,6 +292,18 @@ export default function AgendaPage({
                 options={opcionesEventos}
               />
             </div>
+
+            {idEventoActivo && puedeAdministrarTipos && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTiposAbierto(true)}
+                title="Administrar los tipos de actividad del evento"
+              >
+                <Tags className="w-4 h-4" />
+                <span>Tipos de actividad</span>
+              </Button>
+            )}
 
             <Button
               type="button"
@@ -489,6 +519,18 @@ export default function AgendaPage({
           actividadesExistentes={actividades}
           onClose={() => setModalFormulario(null)}
           onSubmit={modalFormulario.tipo === 'editar' ? handleEditar : handleCrear}
+          onAdministrarTipos={puedeAdministrarTipos ? () => setTiposAbierto(true) : undefined}
+        />
+      )}
+      {/* HU-05: Administración de tipos de actividad (se monta después para quedar encima del formulario) */}
+      {tiposAbierto && eventoActual && (
+        <ParametrosEventoModal
+          key={`tipos-agenda-${eventoActual.id}`}
+          isOpen
+          evento={eventoActual}
+          api={apiParametros}
+          pestanaInicial="tipos"
+          onClose={cerrarTipos}
         />
       )}
       {/* HU-24: registro de asistencia con el código QR */}

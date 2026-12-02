@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Swal from 'sweetalert2';
 import { escaparHtml } from '../../../utils/html';
 import {
@@ -37,6 +37,7 @@ export default function ActividadFormModal({
   actividadesExistentes = [],
   onClose,
   onSubmit,
+  onAdministrarTipos,
 }) {
   const esEdicion = Boolean(actividad?.id);
 
@@ -57,6 +58,15 @@ export default function ActividadFormModal({
 
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
+
+  // Sincroniza el tipo seleccionado si el catálogo se carga o actualiza tras administrar tipos
+  const tipoActividadIdEfectivo = useMemo(() => {
+    if (!Array.isArray(tiposActividad) || tiposActividad.length === 0) return '';
+    if (form.tipoActividadId && tiposActividad.some((t) => String(t.id) === String(form.tipoActividadId))) {
+      return form.tipoActividadId;
+    }
+    return String(tiposActividad[0].id);
+  }, [form.tipoActividadId, tiposActividad]);
 
   // Detección reactiva de conflictos en tiempo real (Criterios 2, 3 y 5)
   const chequeoConflicto = useMemo(() => {
@@ -141,13 +151,10 @@ export default function ActividadFormModal({
     });
   };
 
-  const opcionesTipos = [
-    { value: '', label: 'Selecciona el tipo de actividad (opcional)' },
-    ...tiposActividad.map((t) => ({
-      value: String(t.id),
-      label: t.nombre,
-    })),
-  ];
+  const opcionesTipos = tiposActividad.map((t) => ({
+    value: String(t.id),
+    label: t.nombre,
+  }));
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
@@ -169,12 +176,15 @@ export default function ActividadFormModal({
       return;
     }
 
-    if (!form.tipoActividadId && tiposActividad.length > 0) {
+    if (!tipoActividadIdEfectivo) {
       setErrores((prev) => ({ ...prev, tipoActividadId: 'El tipo de actividad es obligatorio.' }));
       Swal.fire({
         icon: 'error',
         title: 'Tipo de actividad obligatorio',
-        text: 'Por favor selecciona el tipo de actividad para clasificarla en el evento.',
+        text:
+          tiposActividad.length === 0
+            ? 'Este evento aún no tiene tipos de actividad configurados. Agrega al menos uno para poder programar la actividad.'
+            : 'Por favor selecciona el tipo de actividad para clasificarla en el evento.',
         confirmButtonColor: '#a6192e',
       });
       return;
@@ -241,13 +251,13 @@ export default function ActividadFormModal({
       advertenciasConfirmadas = true;
     }
 
-    const tipoObj = tiposActividad.find((t) => String(t.id) === String(form.tipoActividadId));
+    const tipoObj = tiposActividad.find((t) => String(t.id) === String(tipoActividadIdEfectivo));
     const construirPayload = (confirmar) => ({
       ...form,
       nombre: form.nombre.trim(),
       salaId: Number(form.salaId),
       salaNombre: salaSeleccionada?.nombre || 'Sala asignada',
-      tipoActividadId: form.tipoActividadId ? Number(form.tipoActividadId) : null,
+      tipoActividadId: tipoActividadIdEfectivo ? Number(tipoActividadIdEfectivo) : null,
       tipoActividadNombre: tipoObj?.nombre || '',
       ponenteId: form.ponenteId ? Number(form.ponenteId) : null,
       ponenteNombre: ponenteSeleccionado ? nombrePonente(ponenteSeleccionado) : null,
@@ -373,14 +383,30 @@ export default function ActividadFormModal({
             <Select
               id="tipo-actividad"
               label="Tipo de actividad *"
-              value={form.tipoActividadId}
+              value={tipoActividadIdEfectivo}
               onChange={(e) => {
                 setForm((p) => ({ ...p, tipoActividadId: e.target.value }));
                 if (errores.tipoActividadId) setErrores((prev) => ({ ...prev, tipoActividadId: null }));
               }}
               options={opcionesTipos}
+              placeholder={
+                tiposActividad.length === 0
+                  ? 'No hay tipos de actividad registrados'
+                  : 'Selecciona el tipo de actividad'
+              }
               error={errores.tipoActividadId}
             />
+            {onAdministrarTipos && (
+              <button
+                type="button"
+                onClick={onAdministrarTipos}
+                className="text-xs mt-1.5 text-brand-600 font-semibold underline cursor-pointer"
+              >
+                {tiposActividad.length === 0
+                  ? '+ Agregar tipos de actividad'
+                  : '¿No está el tipo? Administrar tipos de actividad'}
+              </button>
+            )}
           </div>
 
           <div>

@@ -1,4 +1,6 @@
 import { httpClient } from './httpClient';
+import { leerTexto, nombreArchivoDeCabecera } from '../features/informes/informeUtils';
+import { nombrePdfMemoria } from '../features/memoria/memoriaUtils';
 
 /**
  * @file memoriaHistoricaService.js
@@ -7,6 +9,7 @@ import { httpClient } from './httpClient';
  * - Cierre formal: /api/v1/eventos/{eventoId}/memoria-historica (revisión previa, cierre y consulta).
  * - Listado: /api/v1/memoria-historica.
  * - Eliminación con autorización especial: /api/v1/eventos/{eventoId}/memoria-historica/eliminacion.
+ * - Documento PDF (RF53): /api/v1/eventos/{eventoId}/memoria-historica/pdf.
  * @module api/memoriaHistoricaService
  */
 
@@ -54,6 +57,44 @@ export async function obtenerMemoria(eventoId) {
 }
 
 /**
+ * Documento PDF de la memoria histórica (RF53): la información consolidada en el cierre formal. Se pide como `blob`
+ * porque el endpoint exige el token. Si falla, axios entrega el cuerpo del error también como Blob: se convierte a
+ * JSON para leer `codigo` y `message` (por ejemplo 404 MEMORIA_NO_ENCONTRADA).
+ * Endpoint: GET /api/v1/eventos/{eventoId}/memoria-historica/pdf
+ * @param {number} eventoId
+ * @param {string} [nombreEvento] - Para el nombre de respaldo si no llega `Content-Disposition`.
+ * @returns {Promise<{ archivo: Blob, nombre: string }>}
+ */
+export async function descargarPdf(eventoId, nombreEvento) {
+  try {
+    const respuesta = await httpClient.get(`${base(eventoId)}/pdf`, {
+      responseType: 'blob',
+      // Un evento con muchos participantes puede tardar más que las demás peticiones.
+      timeout: 120000,
+    });
+    const archivo = respuesta.data;
+    if (!archivo || (typeof archivo.size === 'number' && archivo.size === 0)) {
+      const err = new Error('El servidor devolvió un archivo vacío.');
+      err.response = { status: 500, data: { message: 'El servidor devolvió un PDF vacío. Intenta de nuevo.' } };
+      throw err;
+    }
+    const nombre = nombreArchivoDeCabecera(respuesta.headers?.['content-disposition'], nombrePdfMemoria(nombreEvento));
+    return { archivo, nombre };
+  } catch (err) {
+    const datos = err?.response?.data;
+    if (datos && typeof Blob !== 'undefined' && datos instanceof Blob) {
+      try {
+        err.response.data = JSON.parse(await leerTexto(datos));
+      } catch {
+        // Cuerpo vacío o que no es JSON: se interpreta solo por el código HTTP.
+        err.response.data = {};
+      }
+    }
+    throw err;
+  }
+}
+
+/**
  * Eventos de la memoria histórica, del más reciente al más antiguo, con sus indicadores principales.
  * Endpoint: GET /api/v1/memoria-historica?semestre=&familiaEventoId=&texto=
  * @param {{ semestre?: string, familiaEventoId?: number, texto?: string }} [filtros]
@@ -85,6 +126,7 @@ export const memoriaHistoricaService = {
   revisarCierre,
   cerrarFormalmente,
   obtenerMemoria,
+  descargarPdf,
   listarMemorias,
   eliminarConAutorizacion,
 };
