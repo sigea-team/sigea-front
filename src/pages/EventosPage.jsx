@@ -159,8 +159,15 @@ export default function EventosPage({
   const abrirDetalle = (evento) => setEventoDetalle(evento);
   const cerrarDetalle = () => setEventoDetalle(null);
 
+  // Mantener sincronizado el evento del popup cuando la lista se recarga tras una acción
+  const eventoDetalleActual = useMemo(() => {
+    if (!eventoDetalle) return null;
+    return eventos.find((e) => e.id === eventoDetalle.id) ?? eventoDetalle;
+  }, [eventos, eventoDetalle]);
+
   /**
-   * Acción disparada desde el popup: cierra el popup y abre el modal correspondiente.
+   * Acción disparada desde el popup: abre el modal correspondiente manteniendo
+   * seleccionado el evento para volver al popup al terminar o cerrar el flujo.
    * @param {string} tipo
    * @param {Object} evento
    */
@@ -303,6 +310,7 @@ export default function EventosPage({
 
   const eliminar = async (evento) => {
     await api.eliminarEvento(evento.id);
+    cerrarDetalle();
     terminar('Evento eliminado', `Se eliminó «${evento.nombre}».`);
   };
 
@@ -540,12 +548,12 @@ export default function EventosPage({
         )}
       </div>
 
-      {/* Popup de detalle completo */}
+      {/* Popup de detalle completo: permanece vinculado al evento para reabrirse al cerrar el modal hijo */}
       <EventDetailPopup
-        isOpen={eventoDetalle !== null}
-        evento={eventoDetalle}
-        nombreBase={eventoDetalle?.eventoBaseId ? nombrePorId[eventoDetalle.eventoBaseId] : null}
-        derivadas={eventoDetalle ? (edicionesPorBase[eventoDetalle.id] || 0) : 0}
+        isOpen={eventoDetalleActual !== null && modal === null}
+        evento={eventoDetalleActual}
+        nombreBase={eventoDetalleActual?.eventoBaseId ? nombrePorId[eventoDetalleActual.eventoBaseId] : null}
+        derivadas={eventoDetalleActual ? (edicionesPorBase[eventoDetalleActual.id] || 0) : 0}
         isAdmin={vistaGestion}
         puedeAccion={puedeAccion}
         puedeEliminarHistorico={puedeEliminarHistorico}
@@ -697,7 +705,10 @@ export default function EventosPage({
           evento={modal.evento}
           api={apiMemoria}
           onClose={cerrarModal}
-          onEliminado={(mensaje) => terminar('Evento eliminado', mensaje)}
+          onEliminado={(mensaje) => {
+            cerrarDetalle();
+            terminar('Evento eliminado', mensaje);
+          }}
         />
       )}
 

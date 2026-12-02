@@ -28,6 +28,8 @@ export default function ProgramarActividadModal({
   onClose,
   onSubmit,
   cargarTiposActividad = cargarTiposPorDefecto,
+  onAdministrarTipos,
+  versionTipos = 0,
 }) {
   const [form, setForm] = useState({
     nombre: '',
@@ -67,7 +69,7 @@ export default function ProgramarActividadModal({
     return () => {
       activo = false;
     };
-  }, [isOpen, eventoId, cargarTiposActividad]);
+  }, [isOpen, eventoId, cargarTiposActividad, versionTipos]);
 
   if (!isOpen) return null;
 
@@ -261,6 +263,17 @@ export default function ProgramarActividadModal({
             disabled={estadoTipos !== 'listo' || tiposActividad.length === 0}
           />
           {ayudaTipos && <p className="text-[11px] text-brand-700 mt-1">{ayudaTipos}</p>}
+          {onAdministrarTipos && (
+            <button
+              type="button"
+              onClick={onAdministrarTipos}
+              className="text-xs mt-1.5 text-brand-600 font-semibold underline cursor-pointer"
+            >
+              {tiposActividad.length === 0
+                ? '+ Agregar tipos de actividad'
+                : '¿No está el tipo? Administrar tipos de actividad'}
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

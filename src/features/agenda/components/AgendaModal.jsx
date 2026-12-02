@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { CalendarClock, Plus, RefreshCw, LayoutList, Calendar } from 'lucide-react';
+import { CalendarClock, Plus, RefreshCw, LayoutList, Calendar, Tags } from 'lucide-react';
 import Swal from 'sweetalert2';
 import ModalShell from '../../eventos/components/ModalShell';
 import Button from '../../../components/ui/Button';
+import { useAuthStore } from '../../../store/authStore';
+import { puede } from '../../../utils/permisos';
+import ParametrosEventoModal from '../../eventos/components/ParametrosEventoModal';
 import AgendaTimeline from './AgendaTimeline';
 import AgendaTabla from './AgendaTabla';
 import FiltrosAgenda from './FiltrosAgenda';
@@ -54,12 +57,25 @@ export default function AgendaModal({
 
   // Modales
   const [modalFormulario, setModalFormulario] = useState(null); // null | { tipo: 'crear'|'editar', actividad: ... }
+  const [tiposAbierto, setTiposAbierto] = useState(false);
   // HU-24: actividad cuya asistencia se está registrando
   const [actividadAsistencia, setActividadAsistencia] = useState(null);
   const [version, setVersion] = useState(0);
 
+  const usuario = useAuthStore((s) => s.usuario);
+  const puedeAdministrarTipos = puede(usuario, 'EVENTOS_EDITAR');
+
   const eventoId = evento?.id;
   const recargar = () => setVersion((v) => v + 1);
+
+  const cerrarTipos = () => {
+    setTiposAbierto(false);
+    if (!eventoId) return;
+    apiParametros
+      .listar('tipos', eventoId)
+      .then((lista) => setTiposActividad(Array.isArray(lista) ? lista : []))
+      .catch(() => {});
+  };
 
   useEffect(() => {
     if (!isOpen || !eventoId) return;
@@ -196,6 +212,17 @@ export default function AgendaModal({
             </div>
 
             <div className="flex items-center gap-2">
+              {puedeAdministrarTipos && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTiposAbierto(true)}
+                  title="Administrar los tipos de actividad del evento"
+                >
+                  <Tags className="w-4 h-4" />
+                  <span>Tipos de actividad</span>
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="primary"
@@ -296,6 +323,18 @@ export default function AgendaModal({
           actividadesExistentes={actividades}
           onClose={() => setModalFormulario(null)}
           onSubmit={modalFormulario.tipo === 'editar' ? handleEditar : handleCrear}
+          onAdministrarTipos={puedeAdministrarTipos ? () => setTiposAbierto(true) : undefined}
+        />
+      )}
+      {/* HU-05: Administración de tipos de actividad (se monta después para quedar encima del formulario) */}
+      {tiposAbierto && evento && (
+        <ParametrosEventoModal
+          key={`tipos-agenda-modal-${evento.id}`}
+          isOpen
+          evento={evento}
+          api={apiParametros}
+          pestanaInicial="tipos"
+          onClose={cerrarTipos}
         />
       )}
       {/* HU-24: registro de asistencia con el código QR */}
