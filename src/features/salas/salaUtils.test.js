@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatearFechaLocalISO,
   formatearFranja,
   formatearHora,
   generarFranjasPorDiasSemana,
@@ -306,6 +307,12 @@ describe('salaUtils - HU-20 Crear y configurar salas', () => {
         horaInicio: '12:00',
         horaFin: '18:00',
       });
+    });
+
+    it('formatearFechaLocalISO formatea la fecha local sin desplazamientos UTC', () => {
+      expect(formatearFechaLocalISO(new Date(2026, 11, 2, 23, 59, 0))).toBe('2026-12-02');
+      expect(formatearFechaLocalISO(new Date(2026, 0, 5, 0, 1, 0))).toBe('2026-01-05');
+      expect(formatearFechaLocalISO(null)).toBe('');
     });
   });
 });

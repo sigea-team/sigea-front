@@ -24,11 +24,12 @@ export default function AsignarSalaEventoModal({
   salasDisponibles = [],
   eventos = [],
   eventoActualId = '',
+  salaInicialId = '',
   onClose,
   onAsignar,
 }) {
   const [salaSeleccionadaId, setSalaSeleccionadaId] = useState(
-    salasDisponibles[0]?.id ? String(salasDisponibles[0].id) : ''
+    salaInicialId ? String(salaInicialId) : salasDisponibles[0]?.id ? String(salasDisponibles[0].id) : ''
   );
   const [eventoDestinoId, setEventoDestinoId] = useState(
     eventoActualId || (eventos[0]?.id ? String(eventos[0].id) : '')

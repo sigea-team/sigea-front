@@ -375,7 +375,7 @@ export default function GenerarAgendaModal({
                                 <p className="text-xs text-[#1f2023] mt-1">{SUGERENCIA_POR_MOTIVO[p.motivo]}</p>
                               )}
                             </div>
-                            {onAsignarManual && (actividad || aplicada) && (
+                            {onAsignarManual && (
                               <Button
                                 type="button"
                                 variant="outline"

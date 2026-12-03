@@ -314,6 +314,19 @@ export function verificarConflictosCambioDisponibilidad(nuevasFranjas = [], acti
  * @param {Array<Object>} [franjasExistentes]
  * @returns {Array<Object>}
  */
+/**
+ * Formatea una instancia Date local a "YYYY-MM-DD" sin desplazamientos por zona horaria UTC.
+ * @param {Date} fecha
+ * @returns {string}
+ */
+export function formatearFechaLocalISO(fecha) {
+  if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) return '';
+  const y = fecha.getFullYear();
+  const m = String(fecha.getMonth() + 1).padStart(2, '0');
+  const d = String(fecha.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function generarFranjasPorDiasSemana({ diasSemana = [], fechaInicio, fechaFin, horaInicio, horaFin }, franjasExistentes = []) {
   if (!Array.isArray(diasSemana) || diasSemana.length === 0 || !fechaInicio || !fechaFin || !horaInicio || !horaFin) {
     return [];
@@ -330,7 +343,7 @@ export function generarFranjasPorDiasSemana({ diasSemana = [], fechaInicio, fech
   while (actual <= fin) {
     const diaSem = actual.getDay();
     if (diasSemana.includes(diaSem)) {
-      const fechaStr = actual.toISOString().slice(0, 10);
+      const fechaStr = formatearFechaLocalISO(actual);
       const nueva = {
         fecha: fechaStr,
         horaInicio,

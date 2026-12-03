@@ -71,7 +71,7 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
   const [modalDisponibilidadSala, setModalDisponibilidadSala] = useState(null);
   const [modalDisponibilidadPonente, setModalDisponibilidadPonente] = useState(null);
   const [modalProgramar, setModalProgramar] = useState(false);
-  const [modalAsignarSala, setModalAsignarSala] = useState(false);
+  const [modalAsignarSala, setModalAsignarSala] = useState(null); // null | { salaId?: string|number }
 
   const idEventoActivo = eventoIdParam || eventoSeleccionadoId;
   const recargar = () => setVersion((v) => v + 1);
@@ -469,7 +469,7 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
               variant="secondary"
               onClick={() => {
                 setPestanaActiva('asignar');
-                setModalAsignarSala(true);
+                setModalAsignarSala({});
               }}
               disabled={eventos.length === 0}
               title="Añadir una sala existente a un evento específico"
@@ -742,7 +742,7 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
                           <button
                             type="button"
                             onClick={() => {
-                              setModalAsignarSala(true);
+                              setModalAsignarSala({ salaId: sala.id });
                             }}
                             className="text-xs font-medium text-ink-600 hover:text-ink-900 hover:underline flex items-center gap-1 cursor-pointer ml-1"
                             title="Vincular a un evento"
@@ -807,7 +807,7 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
                 <Button
                   type="button"
                   variant="primary"
-                  onClick={() => setModalAsignarSala(true)}
+                  onClick={() => setModalAsignarSala({})}
                   disabled={!idEventoActivo || listaSalasInstitucionales.length === 0}
                   title={!idEventoActivo ? 'Selecciona un evento' : undefined}
                 >
@@ -839,7 +839,7 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
                     type="button"
                     variant="primary"
                     size="sm"
-                    onClick={() => setModalAsignarSala(true)}
+                    onClick={() => setModalAsignarSala({})}
                     disabled={listaSalasInstitucionales.length === 0}
                   >
                     <CopyPlus className="w-3.5 h-3.5" />
@@ -1115,10 +1115,18 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
                             {ponente ? `${ponente.nombres} ${ponente.apellidos}` : 'Sin ponente'}
                           </td>
                           <td className="py-4 px-4 whitespace-nowrap">
-                            <p className="font-medium">{act.fecha}</p>
-                            <p className="text-ink-600 text-[11px]">
-                              {formatearHora(act.horaInicio)} – {formatearHora(act.horaFin)}
-                            </p>
+                            {act.estado === 'por_programar' || !act.fecha ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] bg-surface-muted border border-border text-ink-600 font-medium">
+                                Por programar
+                              </span>
+                            ) : (
+                              <>
+                                <p className="font-medium">{act.fecha}</p>
+                                <p className="text-ink-600 text-[11px]">
+                                  {formatearHora(act.horaInicio)} – {formatearHora(act.horaFin)}
+                                </p>
+                              </>
+                            )}
                           </td>
                           <td className="py-4 px-4 whitespace-nowrap">
                             <span
@@ -1225,7 +1233,8 @@ export default function SalasPage({ api = salaService, apiEventos = eventoServic
           salasDisponibles={listaSalasInstitucionales}
           eventos={eventos}
           eventoActualId={idEventoActivo}
-          onClose={() => setModalAsignarSala(false)}
+          salaInicialId={modalAsignarSala.salaId || ''}
+          onClose={() => setModalAsignarSala(null)}
           onAsignar={handleAsignarSalaEvento}
         />
       )}

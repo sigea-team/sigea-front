@@ -13,6 +13,7 @@ import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import {
   DIAS_SEMANA,
+  formatearFechaLocalISO,
   formatearHora,
   generarFranjasPorDiasSemana,
   horaAMinutos,
@@ -34,7 +35,7 @@ export default function CalendarioDisponibilidad({
   editable = true,
   fechaSugerida,
 }) {
-  const hoyStr = new Date().toISOString().slice(0, 10);
+  const hoyStr = formatearFechaLocalISO(new Date());
   const fechaBase = fechaSugerida || (franjas[0]?.fecha ? franjas[0].fecha : hoyStr);
 
   // Modo: 'semana' (por días de la semana) o 'individual' (fecha puntual)
@@ -46,7 +47,7 @@ export default function CalendarioDisponibilidad({
   const [rangoHasta, setRangoHasta] = useState(() => {
     const d = new Date(`${fechaBase}T00:00:00`);
     d.setDate(d.getDate() + 14); // 2 semanas por defecto
-    return d.toISOString().slice(0, 10);
+    return formatearFechaLocalISO(d);
   });
   const [horaInicioSemana, setHoraInicioSemana] = useState('08:00');
   const [horaFinSemana, setHoraFinSemana] = useState('12:00');
