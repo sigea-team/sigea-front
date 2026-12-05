@@ -7,6 +7,7 @@ import {
   formatearValorIndicador,
   indicadoresDestacados,
   interpretarErrorMemoria,
+  nombrePdfMemoria,
   parsearContenido,
   propuestasDeConvocatorias,
   puedeCerrarFormalmente,
@@ -183,5 +184,17 @@ describe('formularios', () => {
     expect(validarEliminacion({ nombreEvento: ' Congreso 2025 ', motivo: 'corto' }, nombre).motivo).toMatch(/al menos 20/);
     expect(validarEliminacion({ nombreEvento: 'Congreso 2025', motivo: 'x'.repeat(1001) }, nombre).motivo).toMatch(/1000/);
     expect(validarEliminacion({ nombreEvento: 'Congreso 2025', motivo: 'Evento de prueba creado por error' }, nombre)).toEqual({});
+  });
+});
+
+describe('nombrePdfMemoria', () => {
+  it('quita tildes, espacios y signos del nombre del evento', () => {
+    expect(nombrePdfMemoria('Semana de Ingeniería de Sistemas 2026')).toBe('memoria-historica-semana-de-ingenieria-de-sistemas-2026.pdf');
+  });
+
+  it('usa «evento» si no hay nombre utilizable', () => {
+    expect(nombrePdfMemoria('')).toBe('memoria-historica-evento.pdf');
+    expect(nombrePdfMemoria('¿?')).toBe('memoria-historica-evento.pdf');
+    expect(nombrePdfMemoria(undefined)).toBe('memoria-historica-evento.pdf');
   });
 });
